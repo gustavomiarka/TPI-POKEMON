@@ -1,0 +1,9 @@
+{
+  "name": "pokemon-pdf-scratch",
+  "version": "1.0.0",
+  "description": "Temporary scratch project to parse pdf rules",
+  "main": "parse.js",
+  "dependencies": {
+    "pdf-parse": "^1.1.1"
+  }
+}

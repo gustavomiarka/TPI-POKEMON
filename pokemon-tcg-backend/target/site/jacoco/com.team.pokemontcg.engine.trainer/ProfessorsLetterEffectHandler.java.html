@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ProfessorsLetterEffectHandler.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">pokemon-tcg-backend</a> &gt; <a href="index.source.html" class="el_package">com.team.pokemontcg.engine.trainer</a> &gt; <span class="el_source">ProfessorsLetterEffectHandler.java</span></div><h1>ProfessorsLetterEffectHandler.java</h1><pre class="source lang-java linenums">package com.team.pokemontcg.engine.trainer;
+
+import com.team.pokemontcg.engine.model.BoardState;
+import com.team.pokemontcg.engine.model.CardInstance;
+import com.team.pokemontcg.engine.model.PlayerState;
+import org.springframework.stereotype.Component;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * TrainerEffectHandler implementation for the &quot;Professor's Letter&quot; trainer card.
+ * Search your deck for up to 2 basic Energy cards, reveal them, and put them into your hand.
+ * Then, shuffle your deck.
+ */
+@Component
+<span class="fc" id="L19">public class ProfessorsLetterEffectHandler implements TrainerEffectHandler {</span>
+
+    public static final String STRATEGY_ID = &quot;PROFESSOR_LETTER&quot;;
+
+    @Override
+    public String getStrategyId() {
+<span class="fc" id="L25">        return STRATEGY_ID;</span>
+    }
+
+    @Override
+    public boolean canApply(PlayerState playerState) {
+<span class="fc bfc" id="L30" title="All 2 branches covered.">        return !playerState.getDeck().isEmpty();</span>
+    }
+
+    @Override
+    public PlayerState apply(BoardState boardState, PlayerState playerState, Optional&lt;String&gt; targetPokemonId) {
+<span class="fc" id="L35">        List&lt;CardInstance&gt; deck = playerState.getDeck();</span>
+<span class="fc" id="L36">        List&lt;CardInstance&gt; hand = playerState.getHand();</span>
+
+<span class="fc" id="L38">        List&lt;CardInstance&gt; foundEnergy = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L39" title="All 2 branches covered.">        for (CardInstance card : deck) {</span>
+<span class="fc bfc" id="L40" title="All 2 branches covered.">            if (card.getTemplate().isBasicEnergy()) {</span>
+<span class="fc" id="L41">                foundEnergy.add(card);</span>
+<span class="fc bfc" id="L42" title="All 2 branches covered.">                if (foundEnergy.size() == 2) {</span>
+<span class="fc" id="L43">                    break;</span>
+                }
+            }
+<span class="fc" id="L46">        }</span>
+
+        // Add found energy cards to hand and remove them from deck
+<span class="fc bfc" id="L49" title="All 2 branches covered.">        for (CardInstance energy : foundEnergy) {</span>
+<span class="fc" id="L50">            deck.remove(energy);</span>
+<span class="fc" id="L51">            hand.add(energy);</span>
+<span class="fc" id="L52">        }</span>
+
+        // Shuffle deck
+<span class="fc" id="L55">        Collections.shuffle(deck);</span>
+
+<span class="fc" id="L57">        return playerState;</span>
+    }
+
+    @Override
+    public String getEffectDescription() {
+<span class="fc" id="L62">        return &quot;Search your deck for up to 2 basic Energy cards, put them in your hand, and shuffle your deck.&quot;;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

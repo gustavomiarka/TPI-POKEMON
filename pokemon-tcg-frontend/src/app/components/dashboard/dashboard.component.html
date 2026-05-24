@@ -1,0 +1,365 @@
+<div class="dashboard-container">
+    <header class="top-nav glass-panel">
+        <div class="brand">
+            <h2>POKÉMON TCG DIGITAL</h2>
+            <span class="user-badge">Entrenador: {{ authService.session()?.username }}</span>
+        </div>
+        <div class="nav-actions">
+            <button class="btn btn-accent btn-sm" (click)="goToTutorial()">
+                🎓 Academia
+            </button>
+            <button class="btn btn-secondary btn-sm" (click)="toggleTheme()">
+                Tema: {{ authService.theme() === 'dark' ? '🌙 Dark' : '☀️ Light' }}
+            </button>
+            <button class="btn btn-danger btn-sm" (click)="onLogout()">Cerrar Sesión</button>
+        </div>
+    </header>
+
+    <!-- Main Deck & Lobby Views -->
+    <div class="main-layout" *ngIf="!isEditingDeck()">
+        <!-- Decks Column -->
+        <div class="glass-panel decks-column">
+            <div class="section-header">
+                <h3>MIS MAZOS</h3>
+                <button class="btn btn-primary btn-sm" (click)="startCreateDeck()">+ CREAR MAZO</button>
+            </div>
+
+            <div class="decks-list" *ngIf="decks().length > 0; else noDecks">
+                <div class="deck-item glass-panel" *ngFor="let deck of decks(); trackBy: trackById">
+                    <div class="deck-info">
+                        <h4>{{ deck.name }}</h4>
+                        <p class="card-count">{{ deck.cards.length }} / 60 cartas</p>
+                        <span class="badge" [class.badge-success]="deck.isValid" [class.badge-danger]="!deck.isValid">
+                            {{ deck.isValid ? 'VALIDO' : 'INVALIDO' }}
+                        </span>
+                    </div>
+                    <div class="deck-actions">
+                        <button class="btn btn-accent btn-xs" (click)="editDeck(deck)">EDITAR</button>
+                        <button class="btn btn-danger btn-xs" (click)="deleteDeck(deck.id)">ELIMINAR</button>
+                    </div>
+                </div>
+            </div>
+            <ng-template #noDecks>
+                <div class="empty-state">
+                    <p>No tienes ningún mazo creado.</p>
+                    <p class="hint">Crea un mazo para poder iniciar un duelo.</p>
+                </div>
+            </ng-template>
+        </div>
+
+        <!-- Dynamic Matchmaking & AI Bot Colosseum -->
+        <div class="glass-panel lobby-column">
+            <div class="lobby-tabs-header">
+                <button class="lobby-tab-btn" [class.active]="activeLobbyTab() === 'multiplayer'"
+                    (click)="activeLobbyTab.set('multiplayer')">
+                    🌐 EN LÍNEA
+                </button>
+                <button class="lobby-tab-btn" [class.active]="activeLobbyTab() === 'bot'"
+                    (click)="activeLobbyTab.set('bot')">
+                    🤖 VS BOT
+                </button>
+                <button class="lobby-tab-btn" [class.active]="activeLobbyTab() === 'local'"
+                    (click)="activeLobbyTab.set('local')">
+                    💻 LOCAL TEST
+                </button>
+            </div>
+
+            <!-- TAB 1: MULTIPLAYER ONLINE LOBBY -->
+            <div class="tab-content" *ngIf="activeLobbyTab() === 'multiplayer'">
+                <h3>SALA MULTIJUGADOR</h3>
+                <p class="lobby-desc">Crea una sala pública para esperar a un rival o únete a una partida activa.</p>
+
+                <div class="input-group">
+                    <label class="input-label">Tu Mazo de Combate</label>
+                    <select class="input-field select-field" [(ngModel)]="player1DeckId" name="p1Deck" required>
+                        <option value="">-- Selecciona tu Mazo --</option>
+                        <option *ngFor="let d of decks()" [value]="d.id">{{ d.name }} ({{ d.isValid ? 'Válido' :
+                            'Inválido' }})</option>
+                    </select>
+                </div>
+
+                <div class="lobby-actions-row">
+                    <button class="btn btn-accent w-full" [disabled]="!player1DeckId" (click)="createWaitingRoom()">
+                        + CREAR NUEVA SALA PÚBLICA
+                    </button>
+                </div>
+
+                <div class="waiting-rooms-section">
+                    <h4>SALAS DISPONIBLES</h4>
+                    <div class="rooms-list" *ngIf="waitingRooms().length > 0; else noRooms">
+                        <div class="room-item glass-panel" *ngFor="let room of waitingRooms(); trackBy: trackByGameId">
+                            <div class="room-info">
+                                <span class="host-name">👑 Host: {{ room.hostName }}</span>
+                                <span class="room-id">ID: {{ room.gameId.substring(0, 8) }}...</span>
+                            </div>
+                            <button class="btn btn-primary btn-sm btn-join" [disabled]="!player1DeckId"
+                                (click)="joinWaitingRoom(room.gameId)">
+                                ¡UNIRSE!
+                            </button>
+                        </div>
+                    </div>
+                    <ng-template #noRooms>
+                        <div class="empty-rooms">
+                            <p>Buscando salas de espera en el servidor...</p>
+                            <span class="loader-pulse"></span>
+                        </div>
+                    </ng-template>
+                </div>
+            </div>
+
+            <!-- TAB 2: VS BOT TRAINING -->
+            <div class="tab-content" *ngIf="activeLobbyTab() === 'bot'">
+                <h3>ENTRENAMIENTO VS BOT</h3>
+                <p class="lobby-desc">Enfréntate a la Inteligencia Artificial con mazo espejo (Option A) y memoria
+                    adaptativa.</p>
+
+                <div class="input-group">
+                    <label class="input-label">Tu Mazo de Combate</label>
+                    <select class="input-field select-field" [(ngModel)]="player1DeckId" name="p1Deck" required>
+                        <option value="">-- Selecciona tu Mazo --</option>
+                        <option *ngFor="let d of decks()" [value]="d.id">{{ d.name }} ({{ d.isValid ? 'Válido' :
+                            'Inválido' }})</option>
+                    </select>
+                </div>
+
+                <div class="input-group">
+                    <label class="input-label">Dificultad del Bot</label>
+                    <div class="difficulty-selectors">
+                        <button class="diff-btn diff-easy" [class.active]="selectedBotDifficulty() === 'EASY'"
+                            (click)="selectedBotDifficulty.set('EASY')">
+                            🟢 FÁCIL
+                        </button>
+                        <button class="diff-btn diff-medium" [class.active]="selectedBotDifficulty() === 'MEDIUM'"
+                            (click)="selectedBotDifficulty.set('MEDIUM')">
+                            🟡 MEDIO
+                        </button>
+                        <button class="diff-btn diff-hard" [class.active]="selectedBotDifficulty() === 'HARD'"
+                            (click)="selectedBotDifficulty.set('HARD')">
+                            🔴 DIFÍCIL (AI)
+                        </button>
+                    </div>
+                </div>
+
+                <div class="difficulty-explain box-accent">
+                    <span *ngIf="selectedBotDifficulty() === 'EASY'">💡 El bot tomará decisiones simples, aleatorias y
+                        rápidas.</span>
+                    <span *ngIf="selectedBotDifficulty() === 'MEDIUM'">🛡️ El bot jugará defensivamente: priorizará
+                        curación y retirará Pokémon en apuros (HP &lt; 30%).</span>
+                    <span *ngIf="selectedBotDifficulty() === 'HARD'">🧠 El bot cargará tu perfil de juego (historial) y
+                        utilizará evaluaciones Softmax heurísticas avanzadas.</span>
+                </div>
+
+                <button class="btn btn-accent w-full mt-4" [disabled]="!player1DeckId" (click)="startBotGame()">
+                    ¡INICIAR COMBATE VS BOT!
+                </button>
+            </div>
+
+            <!-- TAB 3: LOCAL TEST DUEL -->
+            <div class="tab-content" *ngIf="activeLobbyTab() === 'local'">
+                <h3>COMBATE LOCAL (TEST)</h3>
+                <p class="lobby-desc">Selecciona dos mazos para lanzar una partida interactiva de prueba.</p>
+
+                <form (submit)="launchMatch($event)" class="lobby-form">
+                    <div class="input-group">
+                        <label class="input-label">Jugador 1 (Activo)</label>
+                        <input type="text" class="input-field" [(ngModel)]="player1Name" name="p1Name" required>
+                        <select class="input-field select-field" [(ngModel)]="player1DeckId" name="p1Deck" required>
+                            <option value="">-- Selecciona un Mazo --</option>
+                            <option *ngFor="let d of decks()" [value]="d.id">{{ d.name }} ({{ d.isValid ? 'Válido' :
+                                'Inválido' }})</option>
+                        </select>
+                    </div>
+
+                    <div class="input-group">
+                        <label class="input-label">Jugador 2 (Rival)</label>
+                        <input type="text" class="input-field" [(ngModel)]="player2Name" name="p2Name" required>
+                        <select class="input-field select-field" [(ngModel)]="player2DeckId" name="p2Deck" required>
+                            <option value="">-- Selecciona un Mazo --</option>
+                            <option *ngFor="let d of decks()" [value]="d.id">{{ d.name }} ({{ d.isValid ? 'Válido' :
+                                'Inválido' }})</option>
+                        </select>
+                    </div>
+
+                    <button type="submit" class="btn btn-accent w-full" [disabled]="!player1DeckId || !player2DeckId">
+                        ¡LANZAR PARTIDA LOCAL!
+                    </button>
+                </form>
+            </div>
+
+            <div class="lobby-errors mt-3" *ngIf="lobbyError()">
+                ⚠ {{ lobbyError() }}
+            </div>
+        </div>
+    </div>
+
+    <!-- Ranking & Player History Views -->
+    <div class="stats-layout" *ngIf="!isEditingDeck()">
+        <!-- Global Ranking Leaderboard -->
+        <div class="glass-panel ranking-column">
+            <h3>LEADERBOARD / RANKING MUNDIAL</h3>
+            <p class="section-desc">Los mejores entrenadores según victorias y derrotas acumuladas.</p>
+            <div class="ranking-table-container">
+                <table class="ranking-table">
+                    <thead>
+                        <tr>
+                            <th>Puesto</th>
+                            <th>Entrenador</th>
+                            <th>Victorias</th>
+                            <th>Derrotas</th>
+                            <th>% Winrate</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr *ngFor="let player of rankingList(); let idx = index; trackBy: trackById"
+                            [class.self-highlight]="player.id === authService.session()?.id">
+                            <td class="pos-cell">#{{ idx + 1 }}</td>
+                            <td class="user-cell">{{ player.username }}</td>
+                            <td>{{ player.wins }}</td>
+                            <td>{{ player.losses }}</td>
+                            <td class="winrate-cell">{{ calculateWinrate(player.wins, player.losses) }}%</td>
+                        </tr>
+                        <tr class="empty-row" *ngIf="rankingList().length === 0">
+                            <td colspan="5">Aún no hay puntuaciones en el ranking.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Personal Match History -->
+        <div class="glass-panel history-column">
+            <h3>HISTORIAL DE COMBATES</h3>
+            <p class="section-desc">Tus últimos enfrentamientos jugados en el coliseo.</p>
+            <div class="history-list">
+                <div class="history-item glass-panel" *ngFor="let match of matchHistory(); trackBy: trackByMatchId"
+                    [class.victory-item]="match.winnerId === authService.session()?.id"
+                    [class.defeat-item]="match.winnerId !== authService.session()?.id && match.winnerId !== 'SUDDEN_DEATH'"
+                    [class.sudden-item]="match.winnerId === 'SUDDEN_DEATH'">
+                    <div class="match-meta">
+                        <span class="match-date">{{ match.playedAt | date:'short' }}</span>
+                        <span class="match-badge" [class.badge-success]="match.winnerId === authService.session()?.id"
+                            [class.badge-danger]="match.winnerId !== authService.session()?.id && match.winnerId !== 'SUDDEN_DEATH'"
+                            [class.badge-warning]="match.winnerId === 'SUDDEN_DEATH'">
+                            {{ match.winnerId === authService.session()?.id ? 'VICTORIA' : (match.winnerId ===
+                            'SUDDEN_DEATH' ? 'EMPATE' : 'DERROTA') }}
+                        </span>
+                    </div>
+                    <div class="match-teams">
+                        <div class="player-team">
+                            <span class="trainer-name">{{ match.player1Username }}</span>
+                            <span class="deck-name">Mazo: {{ match.player1DeckName }}</span>
+                        </div>
+                        <div class="vs-divider">VS</div>
+                        <div class="player-team opponent-team">
+                            <span class="trainer-name">{{ match.player2Username }}</span>
+                            <span class="deck-name">Mazo: {{ match.player2DeckName }}</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="empty-state-box" *ngIf="matchHistory().length === 0">
+                    <p>No tienes ningún combate registrado en tu historial.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Visual Deck Builder Workspace -->
+    <div class="deck-builder-workspace" *ngIf="isEditingDeck()">
+        <div class="workspace-header glass-panel">
+            <div class="builder-meta">
+                <button class="btn btn-secondary btn-sm" (click)="cancelDeckBuild()">← VOLVER</button>
+                <input type="text" class="input-field inline-input" [(ngModel)]="deckName"
+                    placeholder="Nombre del Mazo">
+            </div>
+
+            <div class="builder-status">
+                <span class="count-badge" [class.count-valid]="currentDeckCardIds.length === 60">
+                    {{ currentDeckCardIds.length }} / 60
+                </span>
+                <button class="btn btn-primary" (click)="saveDeck()">GUARDAR MAZO</button>
+            </div>
+        </div>
+
+        <div class="builder-panels">
+            <!-- Card Search & Grid -->
+            <div class="glass-panel search-panel">
+                <div class="search-bar">
+                    <input type="text" class="input-field" [(ngModel)]="searchQuery" (input)="onSearch()"
+                        placeholder="Buscar cartas en caché local (ej. Pikachu)...">
+                </div>
+
+                <div class="cards-grid" *ngIf="searchResults().length > 0; else noResults">
+                    <div class="card-node glass-panel" *ngFor="let card of searchResults(); trackBy: trackById"
+                        (click)="addCardToDeck(card)">
+                        <img [src]="card.imageUrl" alt="card.name" class="card-img">
+                        <div class="card-node-info">
+                            <h5>{{ card.name }}</h5>
+                            <p class="card-node-type">{{ card.supertype }} - {{ card.types.join(', ') || 'Normal' }}</p>
+                        </div>
+                    </div>
+                </div>
+                <ng-template #noResults>
+                    <div class="empty-state">
+                        <p>Busca cartas por nombre para añadirlas a tu mazo.</p>
+                        <p class="hint">Las cartas se consultan y guardan en el caché de la base de datos.</p>
+                    </div>
+                </ng-template>
+            </div>
+
+            <!-- Current Deck & Warnings List -->
+            <div class="glass-panel current-deck-panel">
+                <h3>CARTAS EN EL MAZO</h3>
+
+                <!-- Real-time Validation Errors from backend/local checks -->
+                <div class="validation-errors-box" *ngIf="currentValidationErrors().length > 0">
+                    <p class="errors-title">Validación del Mazo:</p>
+                    <ul>
+                        <li *ngFor="let err of currentValidationErrors()">• {{ err }}</li>
+                    </ul>
+                </div>
+                <div class="validation-success-box"
+                    *ngIf="currentDeckCardIds.length === 60 && currentValidationErrors().length === 0">
+                    ✓ El mazo cumple con todos los requisitos del juego oficial.
+                </div>
+
+                <div class="deck-cards-list">
+                    <div class="deck-card-row" *ngFor="let entry of getGroupedDeckCards(); trackBy: trackByCardId">
+                        <div class="row-info">
+                            <span class="qty">x{{ entry.count }}</span>
+                            <span class="name">{{ entry.card.name }}</span>
+                        </div>
+                        <div class="row-actions">
+                            <button class="btn btn-danger btn-xs btn-circle"
+                                (click)="removeCardFromDeck(entry.card.id)">-</button>
+                            <button class="btn btn-primary btn-xs btn-circle"
+                                (click)="addCardToDeck(entry.card)">+</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Generic Dashboard Alert Modal -->
+    <div class="modal-overlay" *ngIf="dashboardAlertMessage() as msg">
+        <div class="glass-panel modal-box" style="border: 1px solid rgba(239, 68, 68, 0.45); box-shadow: 0 0 35px rgba(239, 68, 68, 0.25);">
+            <h3 class="font-bold text-lg text-red-400 mb-4" style="color: #f87171; text-transform: uppercase;">⚠ ERROR</h3>
+            <p class="text-white/80 mb-4" style="line-height: 1.5;">{{ msg }}</p>
+            <div class="mt-4 flex justify-end">
+                <button class="btn btn-secondary" (click)="closeDashboardAlert()">CERRAR</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Generic Dashboard Confirm Modal -->
+    <div class="modal-overlay" *ngIf="dashboardConfirmMessage() as msg">
+        <div class="glass-panel modal-box" style="border: 1px solid rgba(6, 182, 212, 0.45); box-shadow: 0 0 35px rgba(6, 182, 212, 0.25);">
+            <h3 class="font-bold text-lg text-accent mb-4" style="color: var(--color-accent); text-transform: uppercase;">CONFIRMACIÓN</h3>
+            <p class="text-white/80 mb-4" style="line-height: 1.5;">{{ msg }}</p>
+            <div class="mt-4 flex justify-end gap-3">
+                <button class="btn btn-secondary btn-sm" (click)="closeDashboardConfirm()">CANCELAR</button>
+                <button class="btn btn-primary btn-sm" (click)="triggerConfirm()">SÍ, CONFIRMAR</button>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: com.team.pokemontcg.service.GameRoomManagerTests
+-------------------------------------------------------------------------------
+Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.546 s -- in com.team.pokemontcg.service.GameRoomManagerTests

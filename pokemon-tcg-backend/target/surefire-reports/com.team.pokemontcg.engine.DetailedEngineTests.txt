@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: com.team.pokemontcg.engine.DetailedEngineTests
+-------------------------------------------------------------------------------
+Tests run: 67, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.390 s -- in com.team.pokemontcg.engine.DetailedEngineTests

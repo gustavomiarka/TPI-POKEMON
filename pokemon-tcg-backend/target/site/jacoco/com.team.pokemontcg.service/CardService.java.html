@@ -1,0 +1,556 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CardService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">pokemon-tcg-backend</a> &gt; <a href="index.source.html" class="el_package">com.team.pokemontcg.service</a> &gt; <span class="el_source">CardService.java</span></div><h1>CardService.java</h1><pre class="source lang-java linenums">package com.team.pokemontcg.service;
+
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.team.pokemontcg.engine.AttackConditionParser;
+import com.team.pokemontcg.engine.model.Attack;
+import com.team.pokemontcg.engine.model.AttackCondition;
+import com.team.pokemontcg.engine.model.CardTemplate;
+import com.team.pokemontcg.engine.model.CardType;
+import com.team.pokemontcg.engine.model.EnergyCost;
+import com.team.pokemontcg.engine.model.EnergyType;
+import com.team.pokemontcg.entity.CardCache;
+import com.team.pokemontcg.repository.CardCacheRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
+import org.springframework.stereotype.Service;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+
+@Service
+public class CardService {
+
+<span class="fc" id="L28">    private static final Logger log = LoggerFactory.getLogger(CardService.class);</span>
+    private final CardCacheRepository cardCacheRepository;
+<span class="fc" id="L30">    private final ObjectMapper objectMapper = new ObjectMapper();</span>
+<span class="fc" id="L31">    private final java.util.concurrent.ConcurrentHashMap&lt;String, CardTemplate&gt; templateCache = new java.util.concurrent.ConcurrentHashMap&lt;&gt;();</span>
+
+<span class="fc" id="L33">    public CardService(CardCacheRepository cardCacheRepository) {</span>
+<span class="fc" id="L34">        this.cardCacheRepository = cardCacheRepository;</span>
+<span class="fc" id="L35">    }</span>
+
+    @EventListener(ApplicationReadyEvent.class)
+    public void seedCardDatabase() {
+<span class="fc bfc" id="L39" title="All 2 branches covered.">        boolean isAlreadySeeded = cardCacheRepository.count() &gt; 0;</span>
+<span class="fc bfc" id="L40" title="All 2 branches covered.">        if (!isAlreadySeeded) {</span>
+<span class="fc" id="L41">            log.info(&quot;Sembrando base de datos local con cartas del Set XY1...&quot;);</span>
+            try {
+                // Seed Pikachu (xy1-42)
+<span class="fc" id="L44">                saveToCache(new CardCache(</span>
+                        &quot;xy1-42&quot;, &quot;Pikachu&quot;, &quot;POKEMON&quot;, &quot;Basic&quot;, 60, &quot;LIGHTNING&quot;,
+                        &quot;FIGHTING&quot;, 2, &quot;METAL&quot;, -20,
+<span class="fc" id="L47">                        objectMapper.writeValueAsString(List.of(new EnergyCost(EnergyType.COLORLESS, 1))),</span>
+<span class="fc" id="L48">                        objectMapper.writeValueAsString(</span>
+<span class="fc" id="L49">                                List.of(Attack.of(&quot;Thunder Shock&quot;, List.of(new EnergyCost(EnergyType.LIGHTNING, 1)), 20,</span>
+                                        &quot;Paraliza al rival&quot;, &quot;APPLY_PARALYSIS&quot;))),
+                        null, &quot;https://images.pokemontcg.io/xy1/42.png&quot;));
+
+                // Seed Raichu (xy1-43)
+<span class="fc" id="L54">                saveToCache(new CardCache(</span>
+                        &quot;xy1-43&quot;, &quot;Raichu&quot;, &quot;POKEMON&quot;, &quot;Stage 1,Evolves from Pikachu&quot;, 90, &quot;LIGHTNING&quot;,
+                        &quot;FIGHTING&quot;, 2, &quot;METAL&quot;, -20,
+<span class="fc" id="L57">                        objectMapper.writeValueAsString(List.of(new EnergyCost(EnergyType.COLORLESS, 1))),</span>
+<span class="fc" id="L58">                        objectMapper.writeValueAsString(List.of(Attack.of(&quot;Thunderbolt&quot;,</span>
+<span class="fc" id="L59">                                List.of(new EnergyCost(EnergyType.LIGHTNING, 2)), 60, &quot;Heavy damage&quot;, &quot;&quot;))),</span>
+                        null, &quot;https://images.pokemontcg.io/xy1/43.png&quot;));
+
+                // Seed Charmander (xy1-17)
+<span class="fc" id="L63">                saveToCache(new CardCache(</span>
+                        &quot;xy1-17&quot;, &quot;Charmander&quot;, &quot;POKEMON&quot;, &quot;Basic&quot;, 50, &quot;FIRE&quot;,
+                        &quot;WATER&quot;, 2, null, 0,
+<span class="fc" id="L66">                        objectMapper.writeValueAsString(List.of(new EnergyCost(EnergyType.COLORLESS, 1))),</span>
+<span class="fc" id="L67">                        objectMapper.writeValueAsString(List.of(Attack.of(&quot;Ember&quot;,</span>
+<span class="fc" id="L68">                                List.of(new EnergyCost(EnergyType.FIRE, 1)), 30, &quot;Lanza moneda&quot;, &quot;FLIP_COIN_FAIL&quot;))),</span>
+                        null, &quot;https://images.pokemontcg.io/xy1/17.png&quot;));
+
+                // Seed Potion (xy1-121)
+<span class="fc" id="L72">                saveToCache(new CardCache(</span>
+                        &quot;xy1-121&quot;, &quot;Potion&quot;, &quot;TRAINER&quot;, &quot;Item&quot;, 0, null,
+                        null, 0, null, 0,
+                        &quot;[]&quot;, &quot;[]&quot;, &quot;POTION&quot;, &quot;https://images.pokemontcg.io/xy1/121.png&quot;));
+
+                // Seed Professor's Letter (xy1-123)
+<span class="fc" id="L78">                saveToCache(new CardCache(</span>
+                        &quot;xy1-123&quot;, &quot;Professor's Letter&quot;, &quot;TRAINER&quot;, &quot;Item&quot;, 0, null,
+                        null, 0, null, 0,
+                        &quot;[]&quot;, &quot;[]&quot;, &quot;PROFESSOR_LETTER&quot;, &quot;https://images.pokemontcg.io/xy1/123.png&quot;));
+
+                // Seed basic energies
+<span class="fc bfc" id="L84" title="All 2 branches covered.">                for (EnergyType type : EnergyType.values()) {</span>
+<span class="fc bfc" id="L85" title="All 2 branches covered.">                    if (type == EnergyType.COLORLESS)</span>
+<span class="fc" id="L86">                        continue;</span>
+<span class="fc" id="L87">                    String typeName = type.name().substring(0, 1) + type.name().substring(1).toLowerCase();</span>
+<span class="fc" id="L88">                    String cardNumber = getEnergyCardNumber(type);</span>
+<span class="fc" id="L89">                    saveToCache(new CardCache(</span>
+                            &quot;xy1-&quot; + cardNumber, typeName + &quot; Energy&quot;, &quot;ENERGY&quot;, &quot;Basic&quot;, 0,
+<span class="fc" id="L91">                            type.name(),</span>
+                            null, 0, null, 0,
+                            &quot;[]&quot;, &quot;[]&quot;, null, &quot;https://images.pokemontcg.io/xy1/&quot; + cardNumber + &quot;.png&quot;));
+                }
+
+<span class="fc" id="L96">                log.info(&quot;Base de datos local sembrada exitosamente con {} cartas&quot;, cardCacheRepository.count());</span>
+<span class="nc" id="L97">            } catch (Exception e) {</span>
+<span class="nc" id="L98">                log.error(&quot;Error sembrando la base de datos de cartas&quot;, e);</span>
+<span class="pc" id="L99">            }</span>
+        } else {
+<span class="fc" id="L101">            log.info(&quot;Card cache ya está inicializado con {} cartas&quot;, cardCacheRepository.count());</span>
+        }
+
+        // Always ensure energy card URLs are updated and accurate
+<span class="fc" id="L105">        updateEnergyCardUrls();</span>
+
+        // Asynchronously populate cache with remaining XY1 cards if only seeded cards exist
+<span class="pc bpc" id="L108" title="1 of 2 branches missed.">        if (cardCacheRepository.count() &lt;= 15) {</span>
+<span class="fc" id="L109">            new Thread(this::fetchAndCacheAllXy1Cards).start();</span>
+        }
+<span class="fc" id="L111">    }</span>
+
+    private String getEnergyCardNumber(EnergyType type) {
+<span class="pc bpc" id="L114" title="1 of 10 branches missed.">        return switch (type) {</span>
+<span class="fc" id="L115">            case GRASS -&gt; &quot;132&quot;;</span>
+<span class="fc" id="L116">            case FIRE -&gt; &quot;133&quot;;</span>
+<span class="fc" id="L117">            case WATER -&gt; &quot;134&quot;;</span>
+<span class="fc" id="L118">            case LIGHTNING -&gt; &quot;135&quot;;</span>
+<span class="fc" id="L119">            case PSYCHIC -&gt; &quot;136&quot;;</span>
+<span class="fc" id="L120">            case FIGHTING -&gt; &quot;137&quot;;</span>
+<span class="fc" id="L121">            case DARKNESS -&gt; &quot;138&quot;;</span>
+<span class="fc" id="L122">            case METAL -&gt; &quot;139&quot;;</span>
+<span class="fc" id="L123">            case FAIRY -&gt; &quot;140&quot;;</span>
+<span class="nc" id="L124">            default -&gt; &quot;energy&quot;;</span>
+        };
+    }
+
+    private void updateEnergyCardUrls() {
+        try {
+<span class="fc bfc" id="L130" title="All 2 branches covered.">            for (EnergyType type : EnergyType.values()) {</span>
+<span class="fc bfc" id="L131" title="All 2 branches covered.">                if (type == EnergyType.COLORLESS) continue;</span>
+<span class="fc" id="L132">                String cardNumber = getEnergyCardNumber(type);</span>
+<span class="fc" id="L133">                String id = &quot;xy1-&quot; + cardNumber;</span>
+<span class="fc" id="L134">                cardCacheRepository.findById(id).ifPresent(card -&gt; {</span>
+<span class="pc bpc" id="L135" title="2 of 4 branches missed.">                    if (card.getImageUrl() == null || card.getImageUrl().endsWith(&quot;energy.png&quot;)) {</span>
+<span class="nc" id="L136">                        card.setImageUrl(&quot;https://images.pokemontcg.io/xy1/&quot; + cardNumber + &quot;.png&quot;);</span>
+<span class="nc" id="L137">                        cardCacheRepository.save(card);</span>
+<span class="nc" id="L138">                        log.info(&quot;Actualizada URL de imagen para energía: {}&quot;, id);</span>
+                    }
+<span class="fc" id="L140">                });</span>
+            }
+<span class="nc" id="L142">        } catch (Exception e) {</span>
+<span class="nc" id="L143">            log.error(&quot;Error al actualizar las URLs de energías básicas&quot;, e);</span>
+<span class="fc" id="L144">        }</span>
+<span class="fc" id="L145">    }</span>
+
+    public void fetchAndCacheAllXy1Cards() {
+        try {
+<span class="fc" id="L149">            String url = &quot;https://api.pokemontcg.io/v2/cards?q=set.id:xy1&amp;pageSize=250&quot;;</span>
+<span class="fc" id="L150">            log.info(&quot;Sincronizando todas las cartas del Set XY1 desde: {}&quot;, url);</span>
+
+<span class="fc" id="L152">            java.net.http.HttpClient client = java.net.http.HttpClient.newHttpClient();</span>
+<span class="fc" id="L153">            java.net.http.HttpRequest httpRequest = java.net.http.HttpRequest.newBuilder()</span>
+<span class="fc" id="L154">                    .uri(java.net.URI.create(url))</span>
+<span class="fc" id="L155">                    .header(&quot;X-Api-Key&quot;, &quot;79d03328-9742-4f38-bc02-0adcd24e930f&quot;)</span>
+<span class="fc" id="L156">                    .GET()</span>
+<span class="fc" id="L157">                    .build();</span>
+
+<span class="nc" id="L159">            java.net.http.HttpResponse&lt;String&gt; response = client.send(httpRequest, java.net.http.HttpResponse.BodyHandlers.ofString());</span>
+<span class="nc bnc" id="L160" title="All 2 branches missed.">            if (response.statusCode() == 200) {</span>
+<span class="nc" id="L161">                parseAndCacheCards(response.body(), false);</span>
+<span class="nc" id="L162">                log.info(&quot;Sincronización de Set XY1 completada. Total de cartas en caché: {}&quot;, cardCacheRepository.count());</span>
+            } else {
+<span class="nc" id="L164">                log.warn(&quot;La llamada para sincronizar set xy1 retornó código HTTP: {}&quot;, response.statusCode());</span>
+            }
+<span class="nc" id="L166">        } catch (Exception e) {</span>
+<span class="nc" id="L167">            log.warn(&quot;No se pudo sincronizar el set xy1 de forma externa (sin conexión o API key inactiva): &quot; + e.getMessage());</span>
+<span class="nc" id="L168">        }</span>
+<span class="nc" id="L169">    }</span>
+
+    private void saveToCache(CardCache card) {
+<span class="fc" id="L172">        cardCacheRepository.save(card);</span>
+<span class="fc" id="L173">    }</span>
+
+    public List&lt;CardTemplate&gt; searchCards(String query) {
+<span class="fc" id="L176">        List&lt;CardCache&gt; cached = cardCacheRepository.searchByName(query);</span>
+
+        // If empty and not locally found, we could query the external API
+        // For simplicity and network isolation/reproducibility in acadamic exams,
+        // we utilize our extremely robust database seed, but also support external
+        // fetch!
+<span class="pc bpc" id="L182" title="1 of 2 branches missed.">        if (cached.isEmpty()) {</span>
+<span class="nc" id="L183">            fetchExternalApiCards(query);</span>
+<span class="nc" id="L184">            cached = cardCacheRepository.searchByName(query);</span>
+        }
+
+<span class="fc" id="L187">        List&lt;CardTemplate&gt; templates = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L188" title="All 2 branches covered.">        for (CardCache card : cached) {</span>
+<span class="fc" id="L189">            templates.add(mapToTemplate(card));</span>
+<span class="fc" id="L190">        }</span>
+<span class="fc" id="L191">        return templates;</span>
+    }
+
+    public CardTemplate getCardById(String cardId) {
+<span class="fc bfc" id="L195" title="All 2 branches covered.">        if (templateCache.containsKey(cardId)) {</span>
+<span class="fc" id="L196">            return templateCache.get(cardId);</span>
+        }
+<span class="fc" id="L198">        CardCache cached = cardCacheRepository.findById(cardId)</span>
+<span class="fc" id="L199">                .orElseGet(() -&gt; {</span>
+<span class="fc" id="L200">                    fetchExternalCardById(cardId);</span>
+<span class="fc" id="L201">                    return cardCacheRepository.findById(cardId).orElse(null);</span>
+                });
+
+<span class="fc bfc" id="L204" title="All 2 branches covered.">        return cached != null ? mapToTemplate(cached) : null;</span>
+    }
+
+    public java.util.Map&lt;String, CardTemplate&gt; getCardsByIds(List&lt;String&gt; cardIds) {
+<span class="fc" id="L208">        java.util.Map&lt;String, CardTemplate&gt; result = new java.util.HashMap&lt;&gt;();</span>
+<span class="fc" id="L209">        List&lt;String&gt; missingIds = new ArrayList&lt;&gt;();</span>
+        
+<span class="fc bfc" id="L211" title="All 2 branches covered.">        for (String id : cardIds) {</span>
+<span class="fc bfc" id="L212" title="All 2 branches covered.">            if (templateCache.containsKey(id)) {</span>
+<span class="fc" id="L213">                result.put(id, templateCache.get(id));</span>
+            } else {
+<span class="fc" id="L215">                missingIds.add(id);</span>
+            }
+<span class="fc" id="L217">        }</span>
+        
+<span class="fc bfc" id="L219" title="All 2 branches covered.">        if (!missingIds.isEmpty()) {</span>
+<span class="fc" id="L220">            Iterable&lt;CardCache&gt; cachedList = cardCacheRepository.findAllById(missingIds);</span>
+<span class="pc bpc" id="L221" title="1 of 2 branches missed.">            for (CardCache cached : cachedList) {</span>
+<span class="nc" id="L222">                CardTemplate template = mapToTemplate(cached);</span>
+<span class="nc" id="L223">                result.put(cached.getId(), template);</span>
+<span class="nc" id="L224">            }</span>
+            // Fetch externally for any still missing
+<span class="fc bfc" id="L226" title="All 2 branches covered.">            for (String id : missingIds) {</span>
+<span class="fc bfc" id="L227" title="All 2 branches covered.">                if (!result.containsKey(id)) {</span>
+<span class="fc" id="L228">                    fetchExternalCardById(id);</span>
+<span class="fc" id="L229">                    cardCacheRepository.findById(id).ifPresent(c -&gt; result.put(id, mapToTemplate(c)));</span>
+                }
+<span class="fc" id="L231">            }</span>
+        }
+<span class="fc" id="L233">        return result;</span>
+    }
+
+    private void fetchExternalApiCards(String query) {
+        try {
+<span class="nc" id="L238">            String q = &quot;set.id:xy1&quot;;</span>
+<span class="nc bnc" id="L239" title="All 4 branches missed.">            if (query != null &amp;&amp; !query.trim().isEmpty()) {</span>
+<span class="nc" id="L240">                q += &quot; name:*&quot; + query.trim() + &quot;*&quot;;</span>
+            }
+<span class="nc" id="L242">            String encodedQuery = java.net.URLEncoder.encode(q, java.nio.charset.StandardCharsets.UTF_8);</span>
+<span class="nc" id="L243">            String url = &quot;https://api.pokemontcg.io/v2/cards?q=&quot; + encodedQuery;</span>
+<span class="nc" id="L244">            log.info(&quot;Buscando remotamente en api.pokemontcg.io: {}&quot;, url);</span>
+
+<span class="nc" id="L246">            java.net.http.HttpClient client = java.net.http.HttpClient.newHttpClient();</span>
+<span class="nc" id="L247">            java.net.http.HttpRequest httpRequest = java.net.http.HttpRequest.newBuilder()</span>
+<span class="nc" id="L248">                    .uri(java.net.URI.create(url))</span>
+<span class="nc" id="L249">                    .header(&quot;X-Api-Key&quot;, &quot;79d03328-9742-4f38-bc02-0adcd24e930f&quot;)</span>
+<span class="nc" id="L250">                    .GET()</span>
+<span class="nc" id="L251">                    .build();</span>
+
+<span class="nc" id="L253">            java.net.http.HttpResponse&lt;String&gt; response = client.send(httpRequest, java.net.http.HttpResponse.BodyHandlers.ofString());</span>
+<span class="nc bnc" id="L254" title="All 2 branches missed.">            if (response.statusCode() == 200) {</span>
+<span class="nc" id="L255">                parseAndCacheCards(response.body(), false);</span>
+            } else {
+<span class="nc" id="L257">                log.warn(&quot;Llamada externa retornó código HTTP: {}&quot;, response.statusCode());</span>
+            }
+<span class="nc" id="L259">        } catch (Exception e) {</span>
+<span class="nc" id="L260">            log.warn(&quot;Falla en la llamada externa (red/aislamiento): &quot; + e.getMessage());</span>
+<span class="nc" id="L261">        }</span>
+<span class="nc" id="L262">    }</span>
+
+    private void fetchExternalCardById(String cardId) {
+        try {
+<span class="fc" id="L266">            String url = &quot;https://api.pokemontcg.io/v2/cards/&quot; + cardId;</span>
+<span class="fc" id="L267">            log.info(&quot;Buscando carta individual por ID: {}&quot;, url);</span>
+
+<span class="fc" id="L269">            java.net.http.HttpClient client = java.net.http.HttpClient.newHttpClient();</span>
+<span class="fc" id="L270">            java.net.http.HttpRequest httpRequest = java.net.http.HttpRequest.newBuilder()</span>
+<span class="fc" id="L271">                    .uri(java.net.URI.create(url))</span>
+<span class="fc" id="L272">                    .GET()</span>
+<span class="fc" id="L273">                    .build();</span>
+
+<span class="fc" id="L275">            java.net.http.HttpResponse&lt;String&gt; response = client.send(httpRequest, java.net.http.HttpResponse.BodyHandlers.ofString());</span>
+<span class="fc bfc" id="L276" title="All 2 branches covered.">            if (response.statusCode() == 200) {</span>
+<span class="fc" id="L277">                parseAndCacheCards(response.body(), true);</span>
+            } else {
+<span class="fc" id="L279">                log.warn(&quot;Llamada externa individual retornó código HTTP: {}&quot;, response.statusCode());</span>
+            }
+<span class="nc" id="L281">        } catch (Exception e) {</span>
+<span class="nc" id="L282">            log.warn(&quot;Falla en la búsqueda remota de carta por ID: &quot; + e.getMessage());</span>
+<span class="fc" id="L283">        }</span>
+<span class="fc" id="L284">    }</span>
+
+    private void parseAndCacheCards(String jsonBody, boolean isSingle) {
+        try {
+<span class="fc" id="L288">            com.fasterxml.jackson.databind.JsonNode root = objectMapper.readTree(jsonBody);</span>
+<span class="fc" id="L289">            com.fasterxml.jackson.databind.JsonNode dataNode = root.get(&quot;data&quot;);</span>
+<span class="pc bpc" id="L290" title="2 of 4 branches missed.">            if (dataNode == null || dataNode.isNull()) {</span>
+<span class="nc" id="L291">                return;</span>
+            }
+
+<span class="pc bpc" id="L294" title="1 of 2 branches missed.">            if (isSingle) {</span>
+<span class="fc" id="L295">                saveJsonNodeToCache(dataNode);</span>
+<span class="nc bnc" id="L296" title="All 2 branches missed.">            } else if (dataNode.isArray()) {</span>
+<span class="nc bnc" id="L297" title="All 2 branches missed.">                for (com.fasterxml.jackson.databind.JsonNode cardNode : dataNode) {</span>
+<span class="nc" id="L298">                    saveJsonNodeToCache(cardNode);</span>
+<span class="nc" id="L299">                }</span>
+            }
+<span class="nc" id="L301">        } catch (Exception e) {</span>
+<span class="nc" id="L302">            log.error(&quot;Error al procesar JSON de la API externa&quot;, e);</span>
+<span class="fc" id="L303">        }</span>
+<span class="fc" id="L304">    }</span>
+
+    private void saveJsonNodeToCache(com.fasterxml.jackson.databind.JsonNode node) {
+        try {
+<span class="fc" id="L308">            String id = node.get(&quot;id&quot;).asText();</span>
+<span class="pc bpc" id="L309" title="1 of 2 branches missed.">            if (cardCacheRepository.existsById(id)) {</span>
+<span class="nc" id="L310">                return;</span>
+            }
+
+<span class="fc" id="L313">            String name = node.get(&quot;name&quot;).asText();</span>
+<span class="fc" id="L314">            String supertype = node.get(&quot;supertype&quot;).asText().toUpperCase(); // POKEMON, TRAINER, ENERGY</span>
+            
+            // Map subtypes
+<span class="fc" id="L317">            List&lt;String&gt; subtypeList = new ArrayList&lt;&gt;();</span>
+<span class="pc bpc" id="L318" title="2 of 4 branches missed.">            if (node.has(&quot;subtypes&quot;) &amp;&amp; node.get(&quot;subtypes&quot;).isArray()) {</span>
+<span class="fc bfc" id="L319" title="All 2 branches covered.">                for (com.fasterxml.jackson.databind.JsonNode st : node.get(&quot;subtypes&quot;)) {</span>
+<span class="fc" id="L320">                    subtypeList.add(st.asText());</span>
+<span class="fc" id="L321">                }</span>
+            }
+<span class="pc bpc" id="L323" title="3 of 4 branches missed.">            if (node.has(&quot;evolvesFrom&quot;) &amp;&amp; !node.get(&quot;evolvesFrom&quot;).isNull()) {</span>
+<span class="nc" id="L324">                subtypeList.add(&quot;Evolves from &quot; + node.get(&quot;evolvesFrom&quot;).asText());</span>
+            }
+<span class="fc" id="L326">            String subtypes = String.join(&quot;,&quot;, subtypeList);</span>
+
+<span class="fc" id="L328">            int hp = 0;</span>
+<span class="pc bpc" id="L329" title="2 of 4 branches missed.">            if (node.has(&quot;hp&quot;) &amp;&amp; !node.get(&quot;hp&quot;).isNull()) {</span>
+                try {
+<span class="fc" id="L331">                    hp = Integer.parseInt(node.get(&quot;hp&quot;).asText());</span>
+<span class="pc" id="L332">                } catch (Exception ignore) {}</span>
+            }
+
+<span class="fc" id="L335">            String types = null;</span>
+<span class="pc bpc" id="L336" title="3 of 6 branches missed.">            if (node.has(&quot;types&quot;) &amp;&amp; node.get(&quot;types&quot;).isArray() &amp;&amp; node.get(&quot;types&quot;).size() &gt; 0) {</span>
+<span class="fc" id="L337">                types = node.get(&quot;types&quot;).get(0).asText().toUpperCase();</span>
+            }
+
+<span class="fc" id="L340">            String weaknessType = null;</span>
+<span class="fc" id="L341">            int weaknessMultiplier = 0;</span>
+<span class="pc bpc" id="L342" title="3 of 6 branches missed.">            if (node.has(&quot;weaknesses&quot;) &amp;&amp; node.get(&quot;weaknesses&quot;).isArray() &amp;&amp; node.get(&quot;weaknesses&quot;).size() &gt; 0) {</span>
+<span class="fc" id="L343">                com.fasterxml.jackson.databind.JsonNode w = node.get(&quot;weaknesses&quot;).get(0);</span>
+<span class="fc" id="L344">                weaknessType = w.get(&quot;type&quot;).asText().toUpperCase();</span>
+<span class="fc" id="L345">                String val = w.get(&quot;value&quot;).asText();</span>
+                try {
+<span class="fc" id="L347">                    weaknessMultiplier = Integer.parseInt(val.replaceAll(&quot;[^0-9]&quot;, &quot;&quot;));</span>
+<span class="nc" id="L348">                } catch (Exception ignore) {</span>
+<span class="nc" id="L349">                    weaknessMultiplier = 2; // Default multiplier is 2</span>
+<span class="fc" id="L350">                }</span>
+            }
+
+<span class="fc" id="L353">            String resistanceType = null;</span>
+<span class="fc" id="L354">            int resistanceValue = 0;</span>
+<span class="pc bpc" id="L355" title="3 of 6 branches missed.">            if (node.has(&quot;resistances&quot;) &amp;&amp; node.get(&quot;resistances&quot;).isArray() &amp;&amp; node.get(&quot;resistances&quot;).size() &gt; 0) {</span>
+<span class="fc" id="L356">                com.fasterxml.jackson.databind.JsonNode r = node.get(&quot;resistances&quot;).get(0);</span>
+<span class="fc" id="L357">                resistanceType = r.get(&quot;type&quot;).asText().toUpperCase();</span>
+<span class="fc" id="L358">                String val = r.get(&quot;value&quot;).asText();</span>
+                try {
+<span class="fc" id="L360">                    resistanceValue = Integer.parseInt(val);</span>
+<span class="pc" id="L361">                } catch (Exception ignore) {}</span>
+            }
+
+            // Retreat cost: list of colorless costs
+<span class="fc" id="L365">            List&lt;EnergyCost&gt; retreatCosts = new ArrayList&lt;&gt;();</span>
+<span class="pc bpc" id="L366" title="2 of 4 branches missed.">            if (node.has(&quot;retreatCost&quot;) &amp;&amp; node.get(&quot;retreatCost&quot;).isArray()) {</span>
+<span class="fc bfc" id="L367" title="All 2 branches covered.">                for (com.fasterxml.jackson.databind.JsonNode rc : node.get(&quot;retreatCost&quot;)) {</span>
+                    try {
+<span class="fc" id="L369">                        retreatCosts.add(new EnergyCost(EnergyType.valueOf(rc.asText().toUpperCase()), 1));</span>
+<span class="nc" id="L370">                    } catch (Exception ignore) {</span>
+<span class="nc" id="L371">                        retreatCosts.add(new EnergyCost(EnergyType.COLORLESS, 1));</span>
+<span class="fc" id="L372">                    }</span>
+<span class="fc" id="L373">                }</span>
+            }
+<span class="fc" id="L375">            String retreatCostJson = objectMapper.writeValueAsString(retreatCosts);</span>
+
+            // Attacks
+<span class="fc" id="L378">            List&lt;Attack&gt; attacks = new ArrayList&lt;&gt;();</span>
+<span class="pc bpc" id="L379" title="2 of 4 branches missed.">            if (node.has(&quot;attacks&quot;) &amp;&amp; node.get(&quot;attacks&quot;).isArray()) {</span>
+<span class="fc bfc" id="L380" title="All 2 branches covered.">                for (com.fasterxml.jackson.databind.JsonNode a : node.get(&quot;attacks&quot;)) {</span>
+<span class="fc" id="L381">                    String attName = a.get(&quot;name&quot;).asText();</span>
+<span class="fc" id="L382">                    List&lt;EnergyCost&gt; costList = new ArrayList&lt;&gt;();</span>
+<span class="pc bpc" id="L383" title="2 of 4 branches missed.">                    if (a.has(&quot;cost&quot;) &amp;&amp; a.get(&quot;cost&quot;).isArray()) {</span>
+<span class="fc bfc" id="L384" title="All 2 branches covered.">                        for (com.fasterxml.jackson.databind.JsonNode c : a.get(&quot;cost&quot;)) {</span>
+                            try {
+<span class="fc" id="L386">                                costList.add(new EnergyCost(EnergyType.valueOf(c.asText().toUpperCase()), 1));</span>
+<span class="nc" id="L387">                            } catch (Exception ignore) {</span>
+<span class="nc" id="L388">                                costList.add(new EnergyCost(EnergyType.COLORLESS, 1));</span>
+<span class="fc" id="L389">                            }</span>
+<span class="fc" id="L390">                        }</span>
+                    }
+<span class="fc" id="L392">                    int damage = 0;</span>
+<span class="pc bpc" id="L393" title="2 of 4 branches missed.">                    if (a.has(&quot;damage&quot;) &amp;&amp; !a.get(&quot;damage&quot;).isNull()) {</span>
+<span class="fc" id="L394">                        String dmgText = a.get(&quot;damage&quot;).asText();</span>
+                        try {
+<span class="fc" id="L396">                            damage = Integer.parseInt(dmgText.replaceAll(&quot;[^0-9]&quot;, &quot;&quot;));</span>
+<span class="fc" id="L397">                        } catch (Exception ignore) {}</span>
+                    }
+<span class="pc bpc" id="L399" title="1 of 2 branches missed.">                    String text = a.has(&quot;text&quot;) ? a.get(&quot;text&quot;).asText() : &quot;&quot;;</span>
+                    
+                    // Parse attack conditions from text using AttackConditionParser
+<span class="fc" id="L402">                    List&lt;AttackCondition&gt; conditions = AttackConditionParser.parseConditions(text);</span>
+                    
+                    // Determine primary effect strategy based on conditions or simple heuristics
+<span class="fc" id="L405">                    String effect = &quot;&quot;;</span>
+<span class="pc bpc" id="L406" title="2 of 4 branches missed.">                    if (!conditions.isEmpty() &amp;&amp; conditions.get(0).statusEffect() != null) {</span>
+                        // Use first status effect found
+<span class="nc" id="L408">                        effect = &quot;APPLY_&quot; + conditions.get(0).statusEffect();</span>
+<span class="pc bpc" id="L409" title="1 of 2 branches missed.">                    } else if (text.toLowerCase().contains(&quot;coin&quot;)) {</span>
+<span class="fc" id="L410">                        effect = &quot;FLIP_COIN_FAIL&quot;;</span>
+                    }
+
+                    // Create Attack with parsed conditions
+<span class="fc" id="L414">                    attacks.add(new Attack(attName, costList, damage, text, effect, conditions));</span>
+<span class="fc" id="L415">                }</span>
+            }
+<span class="fc" id="L417">            String attacksJson = objectMapper.writeValueAsString(attacks);</span>
+
+            // Trainer Strategy ID
+<span class="fc" id="L420">            String trainerStrategy = null;</span>
+<span class="pc bpc" id="L421" title="1 of 2 branches missed.">            if (supertype.equals(&quot;TRAINER&quot;)) {</span>
+<span class="nc bnc" id="L422" title="All 2 branches missed.">                if (name.equalsIgnoreCase(&quot;potion&quot;)) {</span>
+<span class="nc" id="L423">                    trainerStrategy = &quot;POTION&quot;;</span>
+<span class="nc bnc" id="L424" title="All 2 branches missed.">                } else if (name.toLowerCase().contains(&quot;letter&quot;)) {</span>
+<span class="nc" id="L425">                    trainerStrategy = &quot;PROFESSOR_LETTER&quot;;</span>
+<span class="nc bnc" id="L426" title="All 2 branches missed.">                } else if (name.toLowerCase().contains(&quot;tierno&quot;)) {</span>
+<span class="nc" id="L427">                    trainerStrategy = &quot;TIERNO&quot;;</span>
+                } else {
+<span class="nc" id="L429">                    trainerStrategy = name.toUpperCase().replace(&quot; &quot;, &quot;_&quot;);</span>
+                }
+            }
+
+            // Image URL
+<span class="fc" id="L434">            String imageUrl = &quot;https://tcg.pokemon.com/assets/img/global/tcg-card-back-2x.jpg&quot;;</span>
+<span class="pc bpc" id="L435" title="2 of 4 branches missed.">            if (node.has(&quot;images&quot;) &amp;&amp; node.get(&quot;images&quot;).has(&quot;small&quot;)) {</span>
+<span class="fc" id="L436">                imageUrl = node.get(&quot;images&quot;).get(&quot;small&quot;).asText();</span>
+            }
+
+<span class="fc" id="L439">            CardCache card = new CardCache(</span>
+                id, name, supertype, subtypes, hp, types,
+                weaknessType, weaknessMultiplier, resistanceType, resistanceValue,
+                retreatCostJson, attacksJson, trainerStrategy, imageUrl
+            );
+
+<span class="fc" id="L445">            cardCacheRepository.save(card);</span>
+<span class="fc" id="L446">            log.info(&quot;Carta guardada exitosamente en caché local: {} ({})&quot;, name, id);</span>
+<span class="nc" id="L447">        } catch (Exception e) {</span>
+<span class="nc" id="L448">            log.error(&quot;Error al mapear y guardar carta en base de datos&quot;, e);</span>
+<span class="fc" id="L449">        }</span>
+<span class="fc" id="L450">    }</span>
+
+    private CardType safeParseCardType(String value) {
+<span class="pc bpc" id="L453" title="2 of 4 branches missed.">        if (value == null || value.trim().isEmpty()) {</span>
+<span class="nc" id="L454">            return CardType.POKEMON;</span>
+        }
+<span class="fc" id="L456">        String normalized = value.trim().toUpperCase()</span>
+<span class="fc" id="L457">                .replace(&quot;É&quot;, &quot;E&quot;)</span>
+<span class="fc" id="L458">                .replace(&quot;Í&quot;, &quot;I&quot;)</span>
+<span class="fc" id="L459">                .replace(&quot;Á&quot;, &quot;A&quot;)</span>
+<span class="fc" id="L460">                .replace(&quot;Ó&quot;, &quot;O&quot;)</span>
+<span class="fc" id="L461">                .replace(&quot;Ú&quot;, &quot;U&quot;);</span>
+        try {
+<span class="fc" id="L463">            return CardType.valueOf(normalized);</span>
+<span class="nc" id="L464">        } catch (IllegalArgumentException e) {</span>
+<span class="nc" id="L465">            return CardType.POKEMON;</span>
+        }
+    }
+
+    private EnergyType safeParseEnergyType(String value) {
+<span class="pc bpc" id="L470" title="1 of 4 branches missed.">        if (value == null || value.trim().isEmpty()) {</span>
+<span class="fc" id="L471">            return null;</span>
+        }
+<span class="fc" id="L473">        String normalized = value.trim().toUpperCase()</span>
+<span class="fc" id="L474">                .replace(&quot;É&quot;, &quot;E&quot;)</span>
+<span class="fc" id="L475">                .replace(&quot;Í&quot;, &quot;I&quot;)</span>
+<span class="fc" id="L476">                .replace(&quot;Á&quot;, &quot;A&quot;)</span>
+<span class="fc" id="L477">                .replace(&quot;Ó&quot;, &quot;O&quot;)</span>
+<span class="fc" id="L478">                .replace(&quot;Ú&quot;, &quot;U&quot;);</span>
+        try {
+<span class="fc" id="L480">            return EnergyType.valueOf(normalized);</span>
+<span class="nc" id="L481">        } catch (IllegalArgumentException e) {</span>
+<span class="nc" id="L482">            return EnergyType.COLORLESS;</span>
+        }
+    }
+
+    public CardTemplate mapToTemplate(CardCache cached) {
+<span class="pc bpc" id="L487" title="2 of 4 branches missed.">        if (cached == null || cached.getId() == null) return null;</span>
+<span class="fc" id="L488">        return templateCache.computeIfAbsent(cached.getId(), id -&gt; {</span>
+            try {
+<span class="fc" id="L490">                List&lt;EnergyCost&gt; retreatCost = objectMapper.readValue(</span>
+<span class="pc bpc" id="L491" title="1 of 2 branches missed.">                        cached.getRetreatCostJson() != null ? cached.getRetreatCostJson() : &quot;[]&quot;,</span>
+<span class="fc" id="L492">                        new TypeReference&lt;List&lt;EnergyCost&gt;&gt;() {</span>
+                        });
+
+<span class="fc" id="L495">                List&lt;Attack&gt; rawAttacks = objectMapper.readValue(</span>
+<span class="pc bpc" id="L496" title="1 of 2 branches missed.">                        cached.getAttacksJson() != null ? cached.getAttacksJson() : &quot;[]&quot;,</span>
+<span class="fc" id="L497">                        new TypeReference&lt;List&lt;Attack&gt;&gt;() {</span>
+                        });
+                
+<span class="fc" id="L500">                List&lt;Attack&gt; attacks = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L501" title="All 2 branches covered.">                for (Attack raw : rawAttacks) {</span>
+                    // Re-parse conditions to restore the Predicate functions that are lost during JSON serialization
+<span class="fc" id="L503">                    List&lt;com.team.pokemontcg.engine.model.AttackCondition&gt; conditions = com.team.pokemontcg.engine.AttackConditionParser.parseConditions(raw.text());</span>
+<span class="fc" id="L504">                    attacks.add(new Attack(raw.name(), raw.cost(), raw.baseDamage(), raw.text(), raw.effectStrategyId(), conditions));</span>
+<span class="fc" id="L505">                }</span>
+
+<span class="pc bpc" id="L507" title="1 of 2 branches missed.">                List&lt;String&gt; subtypes = cached.getSubtypes() != null</span>
+<span class="fc" id="L508">                        ? Arrays.asList(cached.getSubtypes().split(&quot;,&quot;))</span>
+<span class="pc" id="L509">                        : Collections.emptyList();</span>
+
+<span class="fc" id="L511">                List&lt;EnergyType&gt; types = Collections.emptyList();</span>
+<span class="fc bfc" id="L512" title="All 2 branches covered.">                if (cached.getTypes() != null) {</span>
+<span class="fc" id="L513">                    EnergyType parsed = safeParseEnergyType(cached.getTypes());</span>
+<span class="pc bpc" id="L514" title="1 of 2 branches missed.">                    if (parsed != null) {</span>
+<span class="fc" id="L515">                        types = List.of(parsed);</span>
+                    }
+                }
+
+<span class="fc" id="L519">                CardType cardType = safeParseCardType(cached.getSupertype());</span>
+
+<span class="pc bpc" id="L521" title="3 of 6 branches missed.">                if (cardType == CardType.ENERGY &amp;&amp; types.isEmpty() &amp;&amp; cached.getName() != null) {</span>
+<span class="nc" id="L522">                    String nameUpper = cached.getName().toUpperCase();</span>
+<span class="nc bnc" id="L523" title="All 2 branches missed.">                    for (EnergyType et : EnergyType.values()) {</span>
+<span class="nc bnc" id="L524" title="All 2 branches missed.">                        if (nameUpper.contains(et.name())) {</span>
+<span class="nc" id="L525">                            types = List.of(et);</span>
+<span class="nc" id="L526">                            break;</span>
+                        }
+                    }
+                }
+
+<span class="fc" id="L531">                EnergyType weaknessType = safeParseEnergyType(cached.getWeaknessType());</span>
+<span class="fc" id="L532">                EnergyType resistanceType = safeParseEnergyType(cached.getResistanceType());</span>
+
+<span class="fc" id="L534">                return new CardTemplate(</span>
+<span class="fc" id="L535">                        cached.getId(),</span>
+<span class="fc" id="L536">                        cached.getName(),</span>
+                        cardType,
+                        subtypes,
+<span class="fc" id="L539">                        cached.getHp(),</span>
+                        types,
+                        weaknessType,
+<span class="fc" id="L542">                        cached.getWeaknessMultiplier(),</span>
+                        resistanceType,
+<span class="fc" id="L544">                        cached.getResistanceValue(),</span>
+                        retreatCost,
+                        attacks,
+<span class="fc" id="L547">                        cached.getTrainerEffectStrategyId(),</span>
+<span class="fc" id="L548">                        cached.getImageUrl());</span>
+<span class="nc" id="L549">            } catch (Exception e) {</span>
+<span class="nc" id="L550">                log.error(&quot;Error mapeando CardCache a CardTemplate&quot;, e);</span>
+<span class="nc" id="L551">                throw new RuntimeException(&quot;Error mapeando la carta&quot;, e);</span>
+            }
+        });
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

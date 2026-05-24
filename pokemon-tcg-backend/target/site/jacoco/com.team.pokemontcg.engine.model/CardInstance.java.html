@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CardInstance.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">pokemon-tcg-backend</a> &gt; <a href="index.source.html" class="el_package">com.team.pokemontcg.engine.model</a> &gt; <span class="el_source">CardInstance.java</span></div><h1>CardInstance.java</h1><pre class="source lang-java linenums">package com.team.pokemontcg.engine.model;
+
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+
+public class CardInstance {
+    private final String instanceId;
+    private final CardTemplate template;
+<span class="fc" id="L11">    private final List&lt;CardInstance&gt; attachedEnergies = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L12">    private CardInstance attachedTool = null;</span>
+<span class="fc" id="L13">    private int damageCounters = 0;</span>
+<span class="fc" id="L14">    private final Map&lt;StatusEffect, Integer&gt; activeEffects = new EnumMap&lt;&gt;(StatusEffect.class);</span>
+<span class="fc" id="L15">    private CardInstance evolvedFrom = null;</span>
+<span class="fc" id="L16">    private int enteredPlayTurn = -1;</span>
+
+<span class="fc" id="L18">    public CardInstance(String instanceId, CardTemplate template) {</span>
+<span class="fc" id="L19">        this.instanceId = instanceId;</span>
+<span class="fc" id="L20">        this.template = template;</span>
+<span class="fc" id="L21">    }</span>
+
+    public int getEnteredPlayTurn() {
+<span class="fc" id="L24">        return enteredPlayTurn;</span>
+    }
+
+    public void setEnteredPlayTurn(int enteredPlayTurn) {
+<span class="fc" id="L28">        this.enteredPlayTurn = enteredPlayTurn;</span>
+<span class="fc" id="L29">    }</span>
+
+    public String getInstanceId() {
+<span class="fc" id="L32">        return instanceId;</span>
+    }
+
+    public CardTemplate getTemplate() {
+<span class="fc" id="L36">        return template;</span>
+    }
+
+    public List&lt;CardInstance&gt; getAttachedEnergies() {
+<span class="fc" id="L40">        return attachedEnergies;</span>
+    }
+
+    public void attachEnergy(CardInstance energy) {
+<span class="fc" id="L44">        this.attachedEnergies.add(energy);</span>
+<span class="fc" id="L45">    }</span>
+
+    public CardInstance getAttachedTool() {
+<span class="fc" id="L48">        return attachedTool;</span>
+    }
+
+    public void setAttachedTool(CardInstance attachedTool) {
+<span class="fc" id="L52">        this.attachedTool = attachedTool;</span>
+<span class="fc" id="L53">    }</span>
+
+    public int getDamageCounters() {
+<span class="fc" id="L56">        return damageCounters;</span>
+    }
+
+    public void setDamageCounters(int damageCounters) {
+<span class="fc" id="L60">        this.damageCounters = Math.max(0, damageCounters);</span>
+<span class="fc" id="L61">    }</span>
+
+    public void addDamageCounters(int amount) {
+<span class="fc" id="L64">        this.damageCounters = Math.max(0, this.damageCounters + amount);</span>
+<span class="fc" id="L65">    }</span>
+
+    public Map&lt;StatusEffect, Integer&gt; getActiveEffects() {
+<span class="fc" id="L68">        return activeEffects;</span>
+    }
+
+    public boolean hasStatus(StatusEffect effect) {
+<span class="fc" id="L72">        return activeEffects.containsKey(effect);</span>
+    }
+
+    public void applyStatus(StatusEffect effect) {
+<span class="fc bfc" id="L76" title="All 6 branches covered.">        if (effect == StatusEffect.SLEEP || effect == StatusEffect.CONFUSION || effect == StatusEffect.PARALYSIS) {</span>
+            // These three are mutually exclusive. Apply the most recent one.
+<span class="fc" id="L78">            activeEffects.remove(StatusEffect.SLEEP);</span>
+<span class="fc" id="L79">            activeEffects.remove(StatusEffect.CONFUSION);</span>
+<span class="fc" id="L80">            activeEffects.remove(StatusEffect.PARALYSIS);</span>
+        }
+<span class="fc" id="L82">        activeEffects.put(effect, 0); // integer holds application turn or meta if needed</span>
+<span class="fc" id="L83">    }</span>
+
+    public void removeStatus(StatusEffect effect) {
+<span class="fc" id="L86">        activeEffects.remove(effect);</span>
+<span class="fc" id="L87">    }</span>
+
+    public void clearAllStatus() {
+<span class="fc" id="L90">        activeEffects.clear();</span>
+<span class="fc" id="L91">    }</span>
+
+    public CardInstance getEvolvedFrom() {
+<span class="fc" id="L94">        return evolvedFrom;</span>
+    }
+
+    public void setEvolvedFrom(CardInstance evolvedFrom) {
+<span class="fc" id="L98">        this.evolvedFrom = evolvedFrom;</span>
+<span class="fc" id="L99">    }</span>
+    
+    public int getHP() {
+<span class="fc" id="L102">        return template.hp();</span>
+    }
+
+    public int getRemainingHP() {
+<span class="fc" id="L106">        return getHP() - (damageCounters * 10);</span>
+    }
+
+    public boolean isKnockedOut() {
+<span class="fc bfc" id="L110" title="All 2 branches covered.">        return damageCounters * 10 &gt;= getHP();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

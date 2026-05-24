@@ -1,0 +1,11 @@
+com\team\pokemontcg\service\BotServiceTests.class
+com\team\pokemontcg\service\ServiceAndControllerTests.class
+com\team\pokemontcg\service\GameRoomManagerTests.class
+com\team\pokemontcg\engine\DetailedEngineTests.class
+com\team\pokemontcg\engine\trainer\TrainerCardEffectTests.class
+com\team\pokemontcg\engine\GameEngineTest$MockCoinService.class
+com\team\pokemontcg\engine\DetailedEngineTests$MockCoinService.class
+com\team\pokemontcg\SearchTest.class
+com\team\pokemontcg\engine\GameEngineTest.class
+com\team\pokemontcg\engine\DetailedConditionalAttackTests.class
+com\team\pokemontcg\controller\GameControllerTests.class

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>FullHealEffectHandler.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">pokemon-tcg-backend</a> &gt; <a href="index.source.html" class="el_package">com.team.pokemontcg.engine.trainer</a> &gt; <span class="el_source">FullHealEffectHandler.java</span></div><h1>FullHealEffectHandler.java</h1><pre class="source lang-java linenums">package com.team.pokemontcg.engine.trainer;
+
+import com.team.pokemontcg.engine.model.BoardState;
+import com.team.pokemontcg.engine.model.CardInstance;
+import com.team.pokemontcg.engine.model.PlayerState;
+import org.springframework.stereotype.Component;
+
+import java.util.Optional;
+
+/**
+ * TrainerEffectHandler implementation for the &quot;Full Heal&quot; trainer card.
+ * Removes all Special Conditions from your Active Pokémon and heals 60 damage (removes 6 damage counters).
+ */
+@Component
+<span class="fc" id="L15">public class FullHealEffectHandler implements TrainerEffectHandler {</span>
+
+    public static final String STRATEGY_ID = &quot;FULL_HEAL&quot;;
+
+    @Override
+    public String getStrategyId() {
+<span class="fc" id="L21">        return STRATEGY_ID;</span>
+    }
+
+    @Override
+    public boolean canApply(PlayerState playerState) {
+<span class="fc" id="L26">        CardInstance active = playerState.getActivePokemon();</span>
+<span class="fc bfc" id="L27" title="All 2 branches covered.">        if (active == null) {</span>
+<span class="fc" id="L28">            return false;</span>
+        }
+        // Playable if there is an active Pokemon that has status effects or damage
+<span class="fc bfc" id="L31" title="All 2 branches covered.">        boolean hasStatus = !active.getActiveEffects().isEmpty();</span>
+<span class="fc bfc" id="L32" title="All 2 branches covered.">        boolean hasDamage = active.getDamageCounters() &gt; 0;</span>
+<span class="fc bfc" id="L33" title="All 4 branches covered.">        return hasStatus || hasDamage;</span>
+    }
+
+    @Override
+    public PlayerState apply(BoardState boardState, PlayerState playerState, Optional&lt;String&gt; targetPokemonId) {
+<span class="fc" id="L38">        CardInstance active = playerState.getActivePokemon();</span>
+<span class="fc bfc" id="L39" title="All 2 branches covered.">        if (active == null) {</span>
+<span class="fc" id="L40">            throw new IllegalStateException(&quot;No active Pokémon to heal.&quot;);</span>
+        }
+
+        // Clear all status effects
+<span class="fc" id="L44">        active.clearAllStatus();</span>
+
+        // Heal 60 damage (removes 6 damage counters)
+<span class="fc" id="L47">        active.addDamageCounters(-6);</span>
+
+<span class="fc" id="L49">        return playerState;</span>
+    }
+
+    @Override
+    public String getEffectDescription() {
+<span class="fc" id="L54">        return &quot;Remove all Special Conditions from your Active Pokémon and heal 60 damage from it.&quot;;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

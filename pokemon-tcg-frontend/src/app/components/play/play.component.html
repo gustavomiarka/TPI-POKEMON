@@ -1,0 +1,462 @@
+<div class="board-container" cdkDropListGroup *ngIf="webSocketService.gameState() as snap; else loading">
+  
+  <!-- LOBBY WAITING SCREEN FOR MULTIPLAYER DUEL -->
+  <div class="waiting-portal-container" *ngIf="snap.status === 'WAITING'">
+    <div class="glass-panel waiting-portal-card">
+      <div class="portal-header">
+        <span class="pulse-dot"></span>
+        <h3>SALA DE DUELO MULTIJUGADOR</h3>
+      </div>
+      <div class="portal-body">
+        <div class="portal-graphics">
+          <span class="portal-ring ring-1"></span>
+          <span class="portal-ring ring-2"></span>
+          <span class="portal-ring ring-3"></span>
+          <span class="portal-logo">👑</span>
+        </div>
+        <h2>ESPERANDO A TU OPONENTE</h2>
+        <p class="portal-desc">Comparte el identificador de sala para que otro entrenador pueda unirse al combate.</p>
+        
+        <div class="detail-grid">
+          <div class="detail-item">
+            <span class="label">Identificador de Sala (Game ID)</span>
+            <span class="value select-all">{{ snap.gameId }}</span>
+          </div>
+          <div class="detail-item">
+            <span class="label">Anfitrión (Host)</span>
+            <span class="value">{{ snap.myState.username }}</span>
+          </div>
+          <div class="detail-item">
+            <span class="label">Tu Mazo Seleccionado</span>
+            <span class="value text-success">✓ 60 Cartas Validadas</span>
+          </div>
+        </div>
+      </div>
+      <div class="portal-footer">
+        <button class="btn btn-danger w-full" (click)="exitGame()">CANCELAR Y SALIR</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ACTIVE GAME BOARD LAYOUT -->
+  <ng-container *ngIf="snap.status !== 'WAITING'">
+    
+    <!-- Top header bar -->
+    <header class="game-header glass-panel">
+      <div class="game-meta">
+        <h3>SALA DE DUELO</h3>
+        <span class="turn-indicator" [class.my-turn]="isMyTurn()">
+          {{ isMyTurn() ? '¡TU TURNO!' : 'TURNO DEL RIVAL' }}
+        </span>
+        <span class="turn-num">Turno: {{ snap.turnNumber }} (Fase: {{ snap.phase }})</span>
+      </div>
+
+      <div class="action-feedback" *ngIf="webSocketService.lastError() as err">
+        <span class="err-box">⚠ {{ err }}</span>
+      </div>
+
+      <button class="btn btn-danger btn-sm" (click)="exitGame()">SALIR DEL DUELO</button>
+    </header>
+
+    <!-- Main Board Grid -->
+    <div class="board-grid">
+      
+      <!-- Left Column: Logs and Chat -->
+      <div class="left-sidebar-column">
+        <!-- REAL-TIME LOGS PANEL -->
+        <div class="glass-panel logs-panel">
+          <h3>LOGS DEL DUELO</h3>
+          <div class="logs-scroller">
+            <p *ngFor="let log of snap.logs; trackBy: trackByLog" class="log-line">{{ log }}</p>
+            <div class="empty-logs" *ngIf="snap.logs.length === 0">La partida acaba de comenzar.</div>
+          </div>
+        </div>
+
+        <!-- IN-GAME CHAT PANEL -->
+        <div class="glass-panel chat-panel">
+          <h3>CHAT DE SALA</h3>
+          <div class="chat-messages">
+            <div *ngFor="let msg of webSocketService.chatMessages(); trackBy: trackByMsg" class="chat-line">
+              <span class="chat-sender" [class.self-sender]="msg.sender === snap.myState.username">{{ msg.sender }}:</span>
+              <span class="chat-text">{{ msg.message }}</span>
+            </div>
+            <div class="empty-chat" *ngIf="webSocketService.chatMessages().length === 0">Envía un mensaje para comenzar el chat...</div>
+          </div>
+          <div class="chat-input-box">
+            <input type="text" #chatInput placeholder="Escribe un mensaje..." (keyup.enter)="sendChat(chatInput)">
+            <button class="btn btn-accent btn-xs" (click)="sendChat(chatInput)">Enviar</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Middle Column: Game Play Areas -->
+      <div class="play-columns">
+        
+        <!-- OPPONENT SIDE (Top) -->
+        <div class="player-zone opponent-zone glass-panel">
+          <div class="zone-details">
+            <h4>RIVAL: {{ snap.opponentState.username }}</h4>
+            <p class="mulligan-info" *ngIf="snap.opponentState.mulliganCount > 0">
+              Mulligans: {{ snap.opponentState.mulliganCount }}
+            </p>
+          </div>
+
+          <div class="pokemon-rows">
+            <!-- Bench Opponent -->
+            <div class="bench-row">
+              <div class="bench-spot empty-spot" *ngIf="snap.opponentState.bench.length === 0">Banca Vacía</div>
+              <div class="bench-spot filled-spot" 
+                   *ngFor="let card of snap.opponentState.bench; trackBy: trackByInstanceId" 
+                   (click)="selectCard(card)"
+                   cdkDropList
+                   [cdkDropListDisabled]="!draggedCard() || draggedCard()?.supertype !== 'TRAINER' || draggedCard()?.name?.toLowerCase() !== 'team flare grunt'"
+                   [class.highlight-valid]="draggedCard()?.supertype === 'TRAINER' && draggedCard()?.name?.toLowerCase() === 'team flare grunt'"
+                   (cdkDropListDropped)="onCardDroppedOnPokemon($event, card)">
+                <img [src]="card.imageUrl" class="board-card-img">
+                <span class="hp-pendant">{{ card.remainingHp }} / {{ card.hp }} HP</span>
+                <span class="damage-tag" *ngIf="card.damageCounters > 0">{{ card.damageCounters * 10 }}</span>
+              </div>
+            </div>
+
+            <!-- Active Opponent -->
+            <div class="active-row">
+              <div class="active-spot empty-spot" *ngIf="!snap.opponentState.activePokemon">P. Activo Vacío</div>
+              <div class="active-spot filled-spot active-card" 
+                   [class.status-sleep]="card.activeEffects.includes('SLEEP')"
+                   [class.status-paralysis]="card.activeEffects.includes('PARALYSIS')"
+                   [class.status-confusion]="card.activeEffects.includes('CONFUSION')"
+                   *ngIf="snap.opponentState.activePokemon as card" 
+                   (click)="selectCard(card)"
+                   cdkDropList
+                   [cdkDropListDisabled]="!draggedCard() || draggedCard()?.supertype !== 'TRAINER' || draggedCard()?.name?.toLowerCase() !== 'team flare grunt'"
+                   [class.highlight-valid]="draggedCard()?.supertype === 'TRAINER' && draggedCard()?.name?.toLowerCase() === 'team flare grunt'"
+                   (cdkDropListDropped)="onCardDroppedOnPokemon($event, card)">
+                <img [src]="card.imageUrl" class="board-card-img">
+                <div class="hp-bar">{{ card.remainingHp }} / {{ card.hp }} HP</div>
+                <div class="damage-bubble" *ngIf="card.damageCounters > 0">{{ card.damageCounters * 10 }} DAÑO</div>
+                <div class="effects-row" *ngIf="card.activeEffects.length > 0">
+                  <span class="effect-tag" *ngFor="let fx of card.activeEffects; trackBy: trackByFx">{{ fx }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Opponent cards information (hidden details) -->
+          <div class="deck-prizes-discard">
+            <span class="meta-tag">Mano: {{ snap.opponentState.handSize }} cartas</span>
+            <span class="meta-tag">Mazo: {{ snap.opponentState.deckSize }}</span>
+            <span class="meta-tag">Premios: {{ snap.opponentState.prizeCardsCount }}</span>
+            <span class="meta-tag">Descarte: {{ snap.opponentState.discardPile.length }}</span>
+          </div>
+        </div>
+
+        <!-- SHARED / STADIUM AREA (Middle) -->
+        <div class="shared-zone glass-panel">
+          <div class="stadium-spot">
+            <span class="stadium-label">ESTADIO ACTIVO</span>
+            <div class="stadium-card" *ngIf="snap.activeStadium; else noStadium">
+              <img [src]="snap.activeStadium.imageUrl" class="stadium-img">
+              <span class="stadium-title">{{ snap.activeStadium.name }}</span>
+            </div>
+            <ng-template #noStadium>
+              <div class="empty-stadium">Sin Estadio en juego</div>
+            </ng-template>
+          </div>
+
+          <!-- Interactive Mulligan Stage step-by-step panel -->
+          <div class="mulligan-workspace glass-panel" *ngIf="snap.status === 'SETUP'">
+            <h4>PREPARACION DEL DUELO</h4>
+            
+            <!-- Setup Active Selection warning -->
+            <div *ngIf="!snap.myState.activePokemon" class="mulligan-alert">
+              Debes seleccionar un <strong>Pokémon Básico</strong> de tu mano para colocarlo como Pokémon Activo inicial.
+            </div>
+
+            <div class="mulligan-actions">
+              <!-- If player has zero basics in hand, enable Declaring Mulligan -->
+              <button class="btn btn-primary btn-blink" *ngIf="hasNoBasicsInHand()" (click)="declareMulligan()">
+                DECLARAR MULLIGAN (Sin Básicos)
+              </button>
+
+              <!-- If opponent mulliganned, player can draw extra cards step-by-step -->
+              <button class="btn btn-accent btn-blink" *ngIf="snap.opponentState.mulliganCount > snap.myState.mulliganCount" (click)="drawMulliganCard()">
+                ROBAR CARTA POR MULLIGAN RIVAL
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- PLAYER STATE (Bottom) -->
+        <div class="player-zone player-self-zone glass-panel" [class.active-glow]="isMyTurn()">
+          <div class="zone-details">
+            <h4>TU CAMPO: {{ snap.myState.username }}</h4>
+            <p class="mulligan-info" *ngIf="snap.myState.mulliganCount > 0">
+              Mulligans declarados: {{ snap.myState.mulliganCount }}
+            </p>
+          </div>
+
+          <div class="pokemon-rows">
+            <!-- Active Player Self -->
+            <div class="active-row">
+              <div class="active-spot empty-spot" 
+                   *ngIf="!snap.myState.activePokemon"
+                   cdkDropList
+                   [cdkDropListDisabled]="!draggedCard() || draggedCard()?.supertype !== 'POKEMON' || !draggedCard()?.subtypes?.includes('Basic')"
+                   [class.highlight-valid]="draggedCard()?.supertype === 'POKEMON' && draggedCard()?.subtypes?.includes('Basic')"
+                   (cdkDropListDropped)="onCardDropped($event, 'ACTIVE')">
+                Sin P. Activo
+              </div>
+              <div class="active-spot filled-spot active-card self-active" 
+                   [class.status-sleep]="card.activeEffects.includes('SLEEP')"
+                   [class.status-paralysis]="card.activeEffects.includes('PARALYSIS')"
+                   [class.status-confusion]="card.activeEffects.includes('CONFUSION')"
+                   *ngIf="snap.myState.activePokemon as card" 
+                   (click)="selectCard(card)"
+                   cdkDropList
+                   [cdkDropListDisabled]="!draggedCard() || (draggedCard()?.supertype === 'POKEMON' && draggedCard()?.subtypes?.includes('Basic'))"
+                   [class.highlight-valid]="draggedCard() && (draggedCard()?.supertype === 'ENERGY' || draggedCard()?.supertype === 'TRAINER' || (draggedCard()?.supertype === 'POKEMON' && !draggedCard()?.subtypes?.includes('Basic')))"
+                   (cdkDropListDropped)="onCardDroppedOnPokemon($event, card)">
+                <img [src]="card.imageUrl" class="board-card-img">
+                <div class="hp-bar">{{ card.remainingHp }} / {{ card.hp }} HP</div>
+                <div class="damage-bubble" *ngIf="card.damageCounters > 0">{{ card.damageCounters * 10 }} DAÑO</div>
+                <div class="effects-row" *ngIf="card.activeEffects.length > 0">
+                  <span class="effect-tag" *ngFor="let fx of card.activeEffects; trackBy: trackByFx">{{ fx }}</span>
+                </div>
+                <!-- Active energy list -->
+                <div class="attached-energies" *ngIf="card.attachedEnergies.length > 0">
+                  <span class="energy-indicator" *ngFor="let en of card.attachedEnergies; trackBy: trackByEnergy" [title]="en.name">⭐</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Bench Player Self -->
+            <div class="bench-row"
+                 cdkDropList
+                 [cdkDropListDisabled]="!draggedCard() || draggedCard()?.supertype !== 'POKEMON' || !draggedCard()?.subtypes?.includes('Basic')"
+                 [class.highlight-valid]="draggedCard()?.supertype === 'POKEMON' && draggedCard()?.subtypes?.includes('Basic') && draggedCard() && isInHand(draggedCard()!.instanceId)"
+                 (cdkDropListDropped)="onCardDropped($event, 'BENCH')">
+              <div class="bench-spot empty-spot" *ngIf="snap.myState.bench.length === 0">Banca Vacía</div>
+              <div class="bench-spot filled-spot self-bench" 
+                   *ngFor="let card of snap.myState.bench; trackBy: trackByInstanceId" 
+                   (click)="selectCard(card)"
+                   cdkDropList
+                   [cdkDropListDisabled]="!draggedCard() || (draggedCard()?.supertype === 'POKEMON' && draggedCard()?.subtypes?.includes('Basic'))"
+                   [class.highlight-valid]="draggedCard() && (draggedCard()?.supertype === 'ENERGY' || draggedCard()?.supertype === 'TRAINER' || (draggedCard()?.supertype === 'POKEMON' && !draggedCard()?.subtypes?.includes('Basic')))"
+                   (cdkDropListDropped)="onCardDroppedOnPokemon($event, card)">
+                <img [src]="card.imageUrl" class="board-card-img">
+                <span class="hp-pendant">{{ card.remainingHp }} / {{ card.hp }} HP</span>
+                <span class="damage-tag" *ngIf="card.damageCounters > 0">{{ card.damageCounters * 10 }}</span>
+                <div class="attached-energies" *ngIf="card.attachedEnergies.length > 0">
+                  <span class="energy-indicator" *ngFor="let en of card.attachedEnergies; trackBy: trackByEnergy">⭐</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Player meta details -->
+          <div class="deck-prizes-discard">
+            <span class="meta-tag">Mazo: {{ snap.myState.deckSize }} cartas</span>
+            <span class="meta-tag">Premios: {{ snap.myState.prizeCardsCount }} / 6</span>
+            <span class="meta-tag">Descarte: {{ snap.myState.discardPile.length }}</span>
+            <button class="btn btn-secondary btn-xs" *ngIf="isMyTurn()" (click)="endTurn()">PASAR TURNO</button>
+          </div>
+        </div>
+
+        <!-- PLAYER HAND VIEW -->
+        <div class="hand-zone glass-panel">
+          <h4>TU MANO ({{ snap.myState.hand.length }} cartas)</h4>
+          <div class="hand-cards" cdkDropList [cdkDropListData]="snap.myState.hand" [cdkDropListConnectedTo]="[]">
+            <div class="hand-card-node" 
+                 [class.prize-draw-glow]="prizeGlowCards().has(card.instanceId)"
+                 *ngFor="let card of snap.myState.hand; trackBy: trackByInstanceId" 
+                 (click)="selectCard(card)"
+                 cdkDrag
+                 [cdkDragData]="card"
+                 (cdkDragStarted)="onDragStart(card)"
+                 (cdkDragEnded)="onDragEnd()">
+              <img [src]="card.imageUrl" class="hand-img">
+              <span class="hand-card-name">{{ card.name }}</span>
+              <span class="prize-badge" *ngIf="prizeGlowCards().has(card.instanceId)">PREMIO</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Right Column: Card Interaction Panel -->
+      <div class="right-sidebar-column">
+        <!-- CARD INTERACTION PANEL -->
+        <div class="glass-panel interaction-panel">
+          <h3>ACCION DE LA CARTA</h3>
+          
+          <div *ngIf="selectedCard() as card; else noSelection" class="selection-box">
+            <div class="selection-preview">
+              <img [src]="card.imageUrl" class="preview-img">
+              <h4>{{ card.name }}</h4>
+              <p class="preview-type">{{ card.supertype }} ({{ card.subtypes.join(', ') }})</p>
+            </div>
+
+            <!-- Contextual interactive buttons based on active turn constraints -->
+            <div class="action-buttons-grid" *ngIf="isMyTurn() && !snap.myState.attackedThisTurn">
+              <!-- Setup initial active -->
+              <button class="btn btn-accent btn-xs" *ngIf="snap.status === 'SETUP' && card.supertype === 'POKEMON' && card.subtypes.includes('Basic') && !snap.myState.activePokemon" (click)="selectActive(card.instanceId)">
+                COLOCAR ACTIVO INICIAL
+              </button>
+
+              <!-- Promote bench pokemon when active is knocked out -->
+              <button class="btn btn-success btn-xs btn-blink" *ngIf="snap.status === 'ACTIVE' && card.supertype === 'POKEMON' && !snap.myState.activePokemon && isOnBench(card.instanceId)" (click)="selectActive(card.instanceId)">
+                PROMOVER A ACTIVO
+              </button>
+
+              <!-- Bench basic pokemon -->
+              <button class="btn btn-primary btn-xs" *ngIf="snap.status === 'ACTIVE' && card.supertype === 'POKEMON' && card.subtypes.includes('Basic') && isInHand(card.instanceId)" (click)="playPokemon(card.instanceId)">
+                JUGAR A LA BANCA
+              </button>
+
+              <!-- Attach energy card -->
+              <button class="btn btn-accent btn-xs" *ngIf="snap.status === 'ACTIVE' && card.supertype === 'ENERGY' && isInHand(card.instanceId)" (click)="promptAttachEnergy(card.instanceId)">
+                UNIR ENERGIA
+              </button>
+
+              <!-- Evolve pokemon -->
+              <button class="btn btn-primary btn-xs" *ngIf="snap.status === 'ACTIVE' && card.supertype === 'POKEMON' && !card.subtypes.includes('Basic') && isInHand(card.instanceId)" (click)="promptEvolve(card.instanceId)">
+                EVOLUCIONAR
+              </button>
+
+              <!-- Play Trainer Item/Supporter/Stadium -->
+              <button class="btn btn-accent btn-xs" *ngIf="snap.status === 'ACTIVE' && card.supertype === 'TRAINER' && isInHand(card.instanceId)" (click)="promptPlayTrainer(card)">
+                JUGAR CARTA ENTRENADOR
+              </button>
+
+              <!-- Retreat active pokemon -->
+              <button class="btn btn-danger btn-xs" *ngIf="snap.status === 'ACTIVE' && snap.myState.activePokemon?.instanceId === card.instanceId && snap.myState.bench.length > 0" (click)="promptRetreat()">
+                RETIRAR POKÉMON (-Cost)
+              </button>
+            </div>
+
+            <!-- Attacks Trigger Selector (Active Pokémon attacks) -->
+            <div class="attacks-section" *ngIf="snap.status === 'ACTIVE' && isMyTurn() && !snap.myState.attackedThisTurn && snap.myState.activePokemon?.instanceId === card.instanceId">
+              <p class="attacks-title">Ataques Disponibles:</p>
+              <div class="attack-list">
+                <button *ngFor="let att of card.attacks; trackBy: trackByAttack" class="btn btn-primary btn-xs attack-btn" (click)="attack(att.name)">
+                  💥 {{ att.name }} ({{ att.baseDamage }}) <span *ngIf="att.text">- {{ att.text }}</span>
+                </button>
+                <div class="empty-attacks" *ngIf="!card.attacks || card.attacks.length === 0">
+                  Este Pokémon no tiene ataques.
+                </div>
+              </div>
+            </div>
+
+            <div class="attacked-message" *ngIf="snap.status === 'ACTIVE' && isMyTurn() && snap.myState.attackedThisTurn">
+              <p style="color: var(--color-warning); text-align: center; margin-top: 1rem; font-weight: bold; font-size: 0.9rem;">
+                ¡Has atacado este turno! No puedes realizar más acciones. Debes pasar el turno.
+              </p>
+            </div>
+          </div>
+          
+          <ng-template #noSelection>
+            <div class="empty-interaction">
+              <p>Haz clic en una carta de tu mano, activo, o banca para realizar jugadas.</p>
+            </div>
+          </ng-template>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- MEGAEVOLUTION PREMIUM ANIMATION OVERLAY -->
+    <div class="mega-evolution-overlay" *ngIf="showMegaAnimation()">
+      <div class="mega-card-announcement">
+        <div class="mega-energy-ring"></div>
+        <h1 class="mega-title">MEGA EVOLUCIÓN</h1>
+        <p class="mega-card-name">{{ megaEvolutionCardName() }}</p>
+      </div>
+    </div>
+
+    <!-- MATCH FINISHED SCREEN -->
+    <div class="victory-overlay" *ngIf="snap.winnerId">
+      <div class="glass-panel victory-card">
+        <h1>¡FIN DEL COMBATE!</h1>
+        
+        <h2 class="victory-name" *ngIf="snap.winnerId !== 'SUDDEN_DEATH'">
+          🏆 VICTORIA PARA {{ winnerUsername() }} 🏆
+        </h2>
+        <h2 class="victory-name sudden-death-text" *ngIf="snap.winnerId === 'SUDDEN_DEATH'">
+          ☠ ¡MUERTE SÚBITA! EMPATE SIMULTÁNEO ☠
+        </h2>
+
+        <p class="victory-desc">Todos los premios han sido reclamados o el rival se ha quedado sin Pokémon.</p>
+        <button class="btn btn-accent" (click)="exitGame()">REGRESAR AL DASHBOARD</button>
+      </div>
+    </div>
+
+    <!-- COIN FLIP OVERLAY -->
+    <div class="coin-overlay" *ngIf="showCoinOverlay()" [class.fade-out]="coinSpinState() === 'idle'">
+      <div class="coin-container">
+        <h2 class="coin-reason">{{ getCoinReasonText() }}</h2>
+        <div class="coin-3d" [class.spinning]="coinSpinState() === 'spinning'" [class.land-heads]="coinSpinState() === 'heads'" [class.land-tails]="coinSpinState() === 'tails'">
+          <div class="coin-face coin-front">
+            <span class="emblem">🌟</span>
+            <span class="face-title">CARA</span>
+          </div>
+          <div class="coin-face coin-back">
+            <span class="emblem">❌</span>
+            <span class="face-title">CRUZ</span>
+          </div>
+        </div>
+        <div class="coin-result-banner" *ngIf="coinSpinState() === 'heads' || coinSpinState() === 'tails'" [class.success]="coinSpinState() === 'heads'">
+          {{ coinSpinState() === 'heads' ? '¡CARA! ÉXITO' : '¡CRUZ! FALLO' }}
+        </div>
+      </div>
+    </div>
+
+    <!-- Generic Target Selector Modal -->
+    <div class="modal-overlay" *ngIf="showTargetModal()">
+      <div class="glass-panel modal-box" style="border: 1px solid rgba(6, 182, 212, 0.4); box-shadow: 0 0 30px rgba(6, 182, 212, 0.2);">
+        <h3 class="font-bold text-lg text-accent mb-4" style="color: var(--color-accent); text-transform: uppercase; font-family: var(--font-display);">{{ targetModalTitle() }}</h3>
+        <p class="text-white/80 mb-4" style="line-height: 1.5;">{{ targetModalDescription() }}</p>
+        <div class="flex flex-col gap-2">
+          <button class="btn btn-secondary w-full" style="text-align: left; justify-content: flex-start; margin-bottom: 0.5rem; border: var(--glass-border);" *ngFor="let option of targetModalOptions()" (click)="selectTargetOption(option.id)">
+            👉 {{ option.name }}
+          </button>
+        </div>
+        <div class="mt-4 flex justify-end">
+          <button class="btn btn-ghost" (click)="closeTargetSelector()">Cancelar</button>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Leave Modal -->
+    <div class="modal-overlay" *ngIf="showLeaveModal()">
+      <div class="glass-panel modal-box border-red-500" style="border: 1px solid #ef4444;">
+        <h3 class="font-bold text-lg text-red-400 mb-4" style="color: #f87171;">¿Abandonar Partida?</h3>
+        <p class="text-white/80 mb-4">Si sales de esta pantalla, podrías perder tu progreso o desconectarte de la partida actual.</p>
+        <div class="mt-4 flex justify-end gap-2">
+          <button class="btn btn-ghost" (click)="cancelLeave()">Quedarme</button>
+          <button class="btn btn-danger" (click)="confirmLeave()">Salir</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Generic Game Alert Modal -->
+    <div class="modal-overlay" *ngIf="gameAlertMessage() as msg">
+      <div class="glass-panel modal-box" style="border: 1px solid rgba(245, 158, 11, 0.3); box-shadow: 0 0 30px rgba(245, 158, 11, 0.15);">
+        <h3 class="font-bold text-lg text-accent mb-4" style="color: var(--color-accent); text-transform: uppercase;">ADVERTENCIA</h3>
+        <p class="text-white/80 mb-4" style="line-height: 1.5;">{{ msg }}</p>
+        <div class="mt-4 flex justify-end">
+          <button class="btn btn-secondary" (click)="closeGameAlert()">ENTENDIDO</button>
+        </div>
+      </div>
+    </div>
+
+  </ng-container>
+
+</div>
+
+<ng-template #loading>
+  <div class="loading-screen">
+    <div class="shimmer-circle"></div>
+    <h2>ESTABLECIENDO CONEXIÓN CON EL SERVIDOR...</h2>
+    <p>Heartbeat activo - Sincronizando estado inmutable de la partida...</p>
+  </div>
+</ng-template>

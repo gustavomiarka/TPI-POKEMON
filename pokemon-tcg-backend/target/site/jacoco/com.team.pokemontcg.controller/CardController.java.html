@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CardController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">pokemon-tcg-backend</a> &gt; <a href="index.source.html" class="el_package">com.team.pokemontcg.controller</a> &gt; <span class="el_source">CardController.java</span></div><h1>CardController.java</h1><pre class="source lang-java linenums">package com.team.pokemontcg.controller;
+
+import com.team.pokemontcg.engine.model.CardTemplate;
+import com.team.pokemontcg.service.CardService;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+/**
+ * Controller exposing REST endpoints for card template search and retrieval.
+ * Provides capabilities to query the available cards of the Pokémon TCG (Set XY1).
+ * Fully developed and documented in English as per rules.
+ */
+@RestController
+@RequestMapping(&quot;/api/cards&quot;)
+public class CardController {
+
+    private final CardService cardService;
+
+    /**
+     * Constructs a new CardController with the required CardService.
+     *
+     * @param cardService the card service to handle card logic
+     */
+<span class="fc" id="L26">    public CardController(CardService cardService) {</span>
+<span class="fc" id="L27">        this.cardService = cardService;</span>
+<span class="fc" id="L28">    }</span>
+
+    /**
+     * Searches for cards matching the provided query string.
+     * Matches against card name, description, types, or attacks.
+     *
+     * @param query the search search term/keyword
+     * @return a ResponseEntity containing the list of matching CardTemplate objects
+     */
+    @GetMapping(&quot;/search&quot;)
+    public ResponseEntity&lt;List&lt;CardTemplate&gt;&gt; search(@RequestParam String query) {
+<span class="fc" id="L39">        List&lt;CardTemplate&gt; results = cardService.searchCards(query);</span>
+<span class="fc" id="L40">        return ResponseEntity.ok(results);</span>
+    }
+
+    /**
+     * Retrieves a specific card template by its unique identifier.
+     *
+     * @param id the unique ID of the card template to retrieve
+     * @return a ResponseEntity containing the found CardTemplate, or 404 Not Found if not found
+     */
+    @GetMapping(&quot;/{id}&quot;)
+    public ResponseEntity&lt;CardTemplate&gt; getById(@PathVariable String id) {
+<span class="fc" id="L51">        CardTemplate card = cardService.getCardById(id);</span>
+<span class="pc bpc" id="L52" title="1 of 2 branches missed.">        if (card == null) {</span>
+<span class="nc" id="L53">            return ResponseEntity.notFound().build();</span>
+        }
+<span class="fc" id="L55">        return ResponseEntity.ok(card);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SecurityConfig.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">pokemon-tcg-backend</a> &gt; <a href="index.source.html" class="el_package">com.team.pokemontcg.config</a> &gt; <span class="el_source">SecurityConfig.java</span></div><h1>SecurityConfig.java</h1><pre class="source lang-java linenums">package com.team.pokemontcg.config;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+
+import java.util.List;
+
+/**
+ * Spring Security Configuration class.
+ * Configures authentication filters, CSRF protection, CORS policies, and HTTP authorization rules.
+ * Fully developed and documented in English as per rules.
+ */
+@Configuration
+@EnableWebSecurity
+public class SecurityConfig {
+
+    private final JwtAuthenticationFilter jwtAuthenticationFilter;
+
+    /**
+     * Constructs a new SecurityConfig with the required JwtAuthenticationFilter.
+     *
+     * @param jwtAuthenticationFilter the custom JWT authentication filter
+     */
+<span class="fc" id="L35">    public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter) {</span>
+<span class="fc" id="L36">        this.jwtAuthenticationFilter = jwtAuthenticationFilter;</span>
+<span class="fc" id="L37">    }</span>
+
+    /**
+     * Bean providing the BCrypt password encoder for securing user passwords.
+     *
+     * @return the PasswordEncoder instance
+     */
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+<span class="fc" id="L46">        return new BCryptPasswordEncoder();</span>
+    }
+
+    /**
+     * Bean defining the CORS policy source configuration.
+     * Restricts cross-origin requests to local Angular client and server development ports.
+     *
+     * @return the CorsConfigurationSource instance
+     */
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
+<span class="fc" id="L57">        CorsConfiguration configuration = new CorsConfiguration();</span>
+<span class="fc" id="L58">        configuration.setAllowedOrigins(List.of(</span>
+            &quot;http://localhost:4200&quot;, &quot;http://localhost:8080&quot;, &quot;http://localhost:8081&quot;,
+            &quot;http://127.0.0.1:4200&quot;, &quot;http://127.0.0.1:8080&quot;, &quot;http://127.0.0.1:8081&quot;
+        ));
+<span class="fc" id="L62">        configuration.setAllowedMethods(List.of(&quot;GET&quot;, &quot;POST&quot;, &quot;PUT&quot;, &quot;DELETE&quot;, &quot;OPTIONS&quot;));</span>
+<span class="fc" id="L63">        configuration.setAllowedHeaders(List.of(&quot;Authorization&quot;, &quot;Content-Type&quot;));</span>
+<span class="fc" id="L64">        configuration.setAllowCredentials(true);</span>
+<span class="fc" id="L65">        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();</span>
+<span class="fc" id="L66">        source.registerCorsConfiguration(&quot;/**&quot;, configuration);</span>
+<span class="fc" id="L67">        return source;</span>
+    }
+
+    /**
+     * Defines the Security Filter Chain bean to evaluate incoming HTTP requests.
+     * Hardens security by enforcing an authenticated-by-default fallback rule.
+     *
+     * @param http the HttpSecurity configuration object
+     * @return the built SecurityFilterChain
+     * @throws Exception if HTTP configuration fails
+     */
+    @Bean
+    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+<span class="fc" id="L80">        http</span>
+<span class="fc" id="L81">            .csrf(AbstractHttpConfigurer::disable)</span>
+<span class="fc" id="L82">            .cors(cors -&gt; cors.configurationSource(corsConfigurationSource()))</span>
+<span class="fc" id="L83">            .authorizeHttpRequests(auth -&gt; auth</span>
+<span class="fc" id="L84">                .requestMatchers(AntPathRequestMatcher.antMatcher(&quot;/api/users/login&quot;)).permitAll()</span>
+<span class="fc" id="L85">                .requestMatchers(AntPathRequestMatcher.antMatcher(&quot;/api/users/register&quot;)).permitAll()</span>
+<span class="fc" id="L86">                .requestMatchers(AntPathRequestMatcher.antMatcher(&quot;/api/users/ranking&quot;)).permitAll()</span>
+<span class="fc" id="L87">                .requestMatchers(AntPathRequestMatcher.antMatcher(&quot;/api/cards&quot;)).permitAll()</span>
+<span class="fc" id="L88">                .requestMatchers(AntPathRequestMatcher.antMatcher(&quot;/api/cards/**&quot;)).permitAll() // Explicitly permit public card template searches</span>
+<span class="fc" id="L89">                .requestMatchers(AntPathRequestMatcher.antMatcher(&quot;/h2-console/**&quot;)).permitAll()</span>
+<span class="fc" id="L90">                .requestMatchers(AntPathRequestMatcher.antMatcher(&quot;/ws/**&quot;)).permitAll()</span>
+<span class="fc" id="L91">                .requestMatchers(AntPathRequestMatcher.antMatcher(&quot;/error&quot;)).permitAll()</span>
+<span class="fc" id="L92">                .requestMatchers(AntPathRequestMatcher.antMatcher(&quot;/api/users/*/history&quot;)).authenticated()</span>
+<span class="fc" id="L93">                .requestMatchers(AntPathRequestMatcher.antMatcher(&quot;/api/games/**&quot;)).authenticated()</span>
+<span class="fc" id="L94">                .requestMatchers(AntPathRequestMatcher.antMatcher(&quot;/api/decks/**&quot;)).authenticated()</span>
+<span class="fc" id="L95">                .anyRequest().authenticated() // Secure-by-default fallback policy</span>
+            )
+<span class="fc" id="L97">            .addFilterBefore(jwtAuthenticationFilter, org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter.class)</span>
+<span class="fc" id="L98">            .headers(headers -&gt; headers.frameOptions(HeadersConfigurer.FrameOptionsConfig::disable)); // Enable H2 console frame loading</span>
+            
+<span class="fc" id="L100">        return http.build();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

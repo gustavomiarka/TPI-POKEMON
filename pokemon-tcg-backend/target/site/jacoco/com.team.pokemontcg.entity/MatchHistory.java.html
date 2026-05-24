@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MatchHistory.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">pokemon-tcg-backend</a> &gt; <a href="index.source.html" class="el_package">com.team.pokemontcg.entity</a> &gt; <span class="el_source">MatchHistory.java</span></div><h1>MatchHistory.java</h1><pre class="source lang-java linenums">package com.team.pokemontcg.entity;
+
+import jakarta.persistence.*;
+import java.time.LocalDateTime;
+
+@Entity
+@Table(name = &quot;match_history&quot;)
+public class MatchHistory {
+
+    @Id
+    @Column(length = 36)
+    private String id;
+
+    @Column(name = &quot;p1_id&quot;, nullable = false, length = 36)
+    private String p1Id;
+
+    @Column(name = &quot;p1_username&quot;, nullable = false, length = 50)
+    private String p1Username;
+
+    @Column(name = &quot;p2_id&quot;, nullable = false, length = 36)
+    private String p2Id;
+
+    @Column(name = &quot;p2_username&quot;, nullable = false, length = 50)
+    private String p2Username;
+
+    @Column(name = &quot;winner_id&quot;, length = 36)
+    private String winnerId;
+
+    @Column(name = &quot;winner_username&quot;, length = 50)
+    private String winnerUsername;
+
+    @Column(name = &quot;p1_deck_name&quot;, length = 100)
+    private String p1DeckName;
+
+    @Column(name = &quot;p2_deck_name&quot;, length = 100)
+    private String p2DeckName;
+
+    @Column(name = &quot;turn_number&quot;)
+    private int turnNumber;
+
+<span class="fc" id="L41">    @Column(name = &quot;ended_at&quot;)</span>
+<span class="fc" id="L42">    private LocalDateTime endedAt = LocalDateTime.now();</span>
+
+<span class="fc" id="L44">    public MatchHistory() {}</span>
+
+    public MatchHistory(String id, String p1Id, String p1Username, String p2Id, String p2Username,
+<span class="fc" id="L47">                        String winnerId, String winnerUsername, String p1DeckName, String p2DeckName, int turnNumber) {</span>
+<span class="fc" id="L48">        this.id = id;</span>
+<span class="fc" id="L49">        this.p1Id = p1Id;</span>
+<span class="fc" id="L50">        this.p1Username = p1Username;</span>
+<span class="fc" id="L51">        this.p2Id = p2Id;</span>
+<span class="fc" id="L52">        this.p2Username = p2Username;</span>
+<span class="fc" id="L53">        this.winnerId = winnerId;</span>
+<span class="fc" id="L54">        this.winnerUsername = winnerUsername;</span>
+<span class="fc" id="L55">        this.p1DeckName = p1DeckName;</span>
+<span class="fc" id="L56">        this.p2DeckName = p2DeckName;</span>
+<span class="fc" id="L57">        this.turnNumber = turnNumber;</span>
+<span class="fc" id="L58">        this.endedAt = LocalDateTime.now();</span>
+<span class="fc" id="L59">    }</span>
+
+    public String getId() {
+<span class="fc" id="L62">        return id;</span>
+    }
+
+    public void setId(String id) {
+<span class="fc" id="L66">        this.id = id;</span>
+<span class="fc" id="L67">    }</span>
+
+    public String getP1Id() {
+<span class="nc" id="L70">        return p1Id;</span>
+    }
+
+    public void setP1Id(String p1Id) {
+<span class="nc" id="L74">        this.p1Id = p1Id;</span>
+<span class="nc" id="L75">    }</span>
+
+    public String getP1Username() {
+<span class="nc" id="L78">        return p1Username;</span>
+    }
+
+    public void setP1Username(String p1Username) {
+<span class="nc" id="L82">        this.p1Username = p1Username;</span>
+<span class="nc" id="L83">    }</span>
+
+    public String getP2Id() {
+<span class="nc" id="L86">        return p2Id;</span>
+    }
+
+    public void setP2Id(String p2Id) {
+<span class="nc" id="L90">        this.p2Id = p2Id;</span>
+<span class="nc" id="L91">    }</span>
+
+    public String getP2Username() {
+<span class="nc" id="L94">        return p2Username;</span>
+    }
+
+    public void setP2Username(String p2Username) {
+<span class="nc" id="L98">        this.p2Username = p2Username;</span>
+<span class="nc" id="L99">    }</span>
+
+    public String getWinnerId() {
+<span class="nc" id="L102">        return winnerId;</span>
+    }
+
+    public void setWinnerId(String winnerId) {
+<span class="nc" id="L106">        this.winnerId = winnerId;</span>
+<span class="nc" id="L107">    }</span>
+
+    public String getWinnerUsername() {
+<span class="nc" id="L110">        return winnerUsername;</span>
+    }
+
+    public void setWinnerUsername(String winnerUsername) {
+<span class="nc" id="L114">        this.winnerUsername = winnerUsername;</span>
+<span class="nc" id="L115">    }</span>
+
+    public String getP1DeckName() {
+<span class="nc" id="L118">        return p1DeckName;</span>
+    }
+
+    public void setP1DeckName(String p1DeckName) {
+<span class="nc" id="L122">        this.p1DeckName = p1DeckName;</span>
+<span class="nc" id="L123">    }</span>
+
+    public String getP2DeckName() {
+<span class="nc" id="L126">        return p2DeckName;</span>
+    }
+
+    public void setP2DeckName(String p2DeckName) {
+<span class="nc" id="L130">        this.p2DeckName = p2DeckName;</span>
+<span class="nc" id="L131">    }</span>
+
+    public int getTurnNumber() {
+<span class="nc" id="L134">        return turnNumber;</span>
+    }
+
+    public void setTurnNumber(int turnNumber) {
+<span class="nc" id="L138">        this.turnNumber = turnNumber;</span>
+<span class="nc" id="L139">    }</span>
+
+    public LocalDateTime getEndedAt() {
+<span class="nc" id="L142">        return endedAt;</span>
+    }
+
+    public void setEndedAt(LocalDateTime endedAt) {
+<span class="nc" id="L146">        this.endedAt = endedAt;</span>
+<span class="nc" id="L147">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

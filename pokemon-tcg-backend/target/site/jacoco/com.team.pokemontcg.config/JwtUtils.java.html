@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>JwtUtils.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">pokemon-tcg-backend</a> &gt; <a href="index.source.html" class="el_package">com.team.pokemontcg.config</a> &gt; <span class="el_source">JwtUtils.java</span></div><h1>JwtUtils.java</h1><pre class="source lang-java linenums">package com.team.pokemontcg.config;
+
+import com.auth0.jwt.JWT;
+import com.auth0.jwt.algorithms.Algorithm;
+import com.auth0.jwt.interfaces.DecodedJWT;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+import java.util.Date;
+
+/**
+ * Utility class for JSON Web Token (JWT) generation, validation, and claim
+ * parsing.
+ * Loaded dynamically as a Spring component to inject the signing key from
+ * application properties.
+ * Fully developed and documented in English as per rules.
+ */
+@Component
+public class JwtUtils {
+    private final String SECRET;
+    private static final long EXPIRATION_TIME = 864_000_000; // 10 days in milliseconds
+
+    /**
+     * Spring setter injection to set the static SECRET variable dynamically.
+     *
+     * @param secret the JWT secret key from configuration properties
+     */
+<span class="fc" id="L27">    public JwtUtils(@Value(&quot;${app.jwt.secret}&quot;) String secret) {</span>
+<span class="fc" id="L28">        this.SECRET = secret;</span>
+<span class="fc" id="L29">    }</span>
+
+    /**
+     * Generates a signed JWT access token for a user session containing username
+     * and userId claims.
+     *
+     * @param username the authenticated username
+     * @param userId   the unique player database UUID
+     * @return the signed JWT string
+     */
+    public String generateToken(String username, String userId) {
+<span class="nc" id="L40">        return JWT.create()</span>
+<span class="nc" id="L41">                .withSubject(username)</span>
+<span class="nc" id="L42">                .withClaim(&quot;userId&quot;, userId)</span>
+<span class="nc" id="L43">                .withExpiresAt(new Date(System.currentTimeMillis() + EXPIRATION_TIME))</span>
+<span class="nc" id="L44">                .sign(Algorithm.HMAC256(SECRET));</span>
+    }
+
+    /**
+     * Validates a JWT token's signature, expiration, and extracts the subject
+     * (username).
+     *
+     * @param token the raw JWT token string
+     * @return the extracted username string
+     */
+    public String validateTokenAndGetUsername(String token) {
+<span class="nc" id="L55">        DecodedJWT decodedJWT = JWT.require(Algorithm.HMAC256(SECRET))</span>
+<span class="nc" id="L56">                .build()</span>
+<span class="nc" id="L57">                .verify(token);</span>
+<span class="nc" id="L58">        return decodedJWT.getSubject();</span>
+    }
+
+    /**
+     * Validates a JWT token and extracts the userId claim.
+     *
+     * @param token the raw JWT token string
+     * @return the extracted userId string
+     */
+    public String getUserIdFromToken(String token) {
+<span class="nc" id="L68">        DecodedJWT decodedJWT = JWT.require(Algorithm.HMAC256(SECRET))</span>
+<span class="nc" id="L69">                .build()</span>
+<span class="nc" id="L70">                .verify(token);</span>
+<span class="nc" id="L71">        return decodedJWT.getClaim(&quot;userId&quot;).asString();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

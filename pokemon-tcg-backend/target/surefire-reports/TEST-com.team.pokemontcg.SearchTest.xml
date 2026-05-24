@@ -1,0 +1,532 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report-3.0.xsd" version="3.0" name="com.team.pokemontcg.SearchTest" time="20.914" tests="1" errors="0" skipped="0" failures="0">
+  <properties>
+    <property name="java.specification.version" value="21"/>
+    <property name="sun.cpu.isalist" value="amd64"/>
+    <property name="sun.jnu.encoding" value="Cp1252"/>
+    <property name="java.class.path" value="D:\Windows\Documentos\UTN-Ingreso\Tecnic progr\3er cuatrimestre\Programacion III\PROYECTO-POKEMON\pokemon-tcg-backend\target\test-classes;D:\Windows\Documentos\UTN-Ingreso\Tecnic progr\3er cuatrimestre\Programacion III\PROYECTO-POKEMON\pokemon-tcg-backend\target\classes;C:\Users\gusta\.m2\repository\org\springframework\boot\spring-boot-starter-web\3.2.5\spring-boot-starter-web-3.2.5.jar;C:\Users\gusta\.m2\repository\org\springframework\boot\spring-boot-starter\3.2.5\spring-boot-starter-3.2.5.jar;C:\Users\gusta\.m2\repository\org\springframework\boot\spring-boot\3.2.5\spring-boot-3.2.5.jar;C:\Users\gusta\.m2\repository\org\springframework\boot\spring-boot-autoconfigure\3.2.5\spring-boot-autoconfigure-3.2.5.jar;C:\Users\gusta\.m2\repository\org\springframework\boot\spring-boot-starter-logging\3.2.5\spring-boot-starter-logging-3.2.5.jar;C:\Users\gusta\.m2\repository\ch\qos\logback\logback-classic\1.4.14\logback-classic-1.4.14.jar;C:\Users\gusta\.m2\repository\ch\qos\logback\logback-core\1.4.14\logback-core-1.4.14.jar;C:\Users\gusta\.m2\repository\org\apache\logging\log4j\log4j-to-slf4j\2.21.1\log4j-to-slf4j-2.21.1.jar;C:\Users\gusta\.m2\repository\org\apache\logging\log4j\log4j-api\2.21.1\log4j-api-2.21.1.jar;C:\Users\gusta\.m2\repository\org\slf4j\jul-to-slf4j\2.0.13\jul-to-slf4j-2.0.13.jar;C:\Users\gusta\.m2\repository\jakarta\annotation\jakarta.annotation-api\2.1.1\jakarta.annotation-api-2.1.1.jar;C:\Users\gusta\.m2\repository\org\yaml\snakeyaml\2.2\snakeyaml-2.2.jar;C:\Users\gusta\.m2\repository\org\springframework\boot\spring-boot-starter-json\3.2.5\spring-boot-starter-json-3.2.5.jar;C:\Users\gusta\.m2\repository\com\fasterxml\jackson\datatype\jackson-datatype-jdk8\2.15.4\jackson-datatype-jdk8-2.15.4.jar;C:\Users\gusta\.m2\repository\com\fasterxml\jackson\datatype\jackson-datatype-jsr310\2.15.4\jackson-datatype-jsr310-2.15.4.jar;C:\Users\gusta\.m2\repository\com\fasterxml\jackson\module\jackson-module-parameter-names\2.15.4\jackson-module-parameter-names-2.15.4.jar;C:\Users\gusta\.m2\repository\org\springframework\boot\spring-boot-starter-tomcat\3.2.5\spring-boot-starter-tomcat-3.2.5.jar;C:\Users\gusta\.m2\repository\org\apache\tomcat\embed\tomcat-embed-core\10.1.20\tomcat-embed-core-10.1.20.jar;C:\Users\gusta\.m2\repository\org\apache\tomcat\embed\tomcat-embed-websocket\10.1.20\tomcat-embed-websocket-10.1.20.jar;C:\Users\gusta\.m2\repository\org\springframework\spring-web\6.1.6\spring-web-6.1.6.jar;C:\Users\gusta\.m2\repository\org\springframework\spring-beans\6.1.6\spring-beans-6.1.6.jar;C:\Users\gusta\.m2\repository\io\micrometer\micrometer-observation\1.12.5\micrometer-observation-1.12.5.jar;C:\Users\gusta\.m2\repository\io\micrometer\micrometer-commons\1.12.5\micrometer-commons-1.12.5.jar;C:\Users\gusta\.m2\repository\org\springframework\spring-webmvc\6.1.6\spring-webmvc-6.1.6.jar;C:\Users\gusta\.m2\repository\org\springframework\spring-context\6.1.6\spring-context-6.1.6.jar;C:\Users\gusta\.m2\repository\org\springframework\spring-expression\6.1.6\spring-expression-6.1.6.jar;C:\Users\gusta\.m2\repository\org\springframework\boot\spring-boot-starter-websocket\3.2.5\spring-boot-starter-websocket-3.2.5.jar;C:\Users\gusta\.m2\repository\org\springframework\spring-messaging\6.1.6\spring-messaging-6.1.6.jar;C:\Users\gusta\.m2\repository\org\springframework\spring-websocket\6.1.6\spring-websocket-6.1.6.jar;C:\Users\gusta\.m2\repository\org\springframework\boot\spring-boot-starter-data-jpa\3.2.5\spring-boot-starter-data-jpa-3.2.5.jar;C:\Users\gusta\.m2\repository\org\springframework\boot\spring-boot-starter-aop\3.2.5\spring-boot-starter-aop-3.2.5.jar;C:\Users\gusta\.m2\repository\org\aspectj\aspectjweaver\1.9.22\aspectjweaver-1.9.22.jar;C:\Users\gusta\.m2\repository\org\springframework\boot\spring-boot-starter-jdbc\3.2.5\spring-boot-starter-jdbc-3.2.5.jar;C:\Users\gusta\.m2\repository\com\zaxxer\HikariCP\5.0.1\HikariCP-5.0.1.jar;C:\Users\gusta\.m2\repository\org\springframework\spring-jdbc\6.1.6\spring-jdbc-6.1.6.jar;C:\Users\gusta\.m2\repository\org\hibernate\orm\hibernate-core\6.4.4.Final\hibernate-core-6.4.4.Final.jar;C:\Users\gusta\.m2\repository\jakarta\persistence\jakarta.persistence-api\3.1.0\jakarta.persistence-api-3.1.0.jar;C:\Users\gusta\.m2\repository\jakarta\transaction\jakarta.transaction-api\2.0.1\jakarta.transaction-api-2.0.1.jar;C:\Users\gusta\.m2\repository\org\jboss\logging\jboss-logging\3.5.3.Final\jboss-logging-3.5.3.Final.jar;C:\Users\gusta\.m2\repository\org\hibernate\common\hibernate-commons-annotations\6.0.6.Final\hibernate-commons-annotations-6.0.6.Final.jar;C:\Users\gusta\.m2\repository\io\smallrye\jandex\3.1.2\jandex-3.1.2.jar;C:\Users\gusta\.m2\repository\com\fasterxml\classmate\1.6.0\classmate-1.6.0.jar;C:\Users\gusta\.m2\repository\net\bytebuddy\byte-buddy\1.14.13\byte-buddy-1.14.13.jar;C:\Users\gusta\.m2\repository\org\glassfish\jaxb\jaxb-runtime\4.0.5\jaxb-runtime-4.0.5.jar;C:\Users\gusta\.m2\repository\org\glassfish\jaxb\jaxb-core\4.0.5\jaxb-core-4.0.5.jar;C:\Users\gusta\.m2\repository\org\eclipse\angus\angus-activation\2.0.2\angus-activation-2.0.2.jar;C:\Users\gusta\.m2\repository\org\glassfish\jaxb\txw2\4.0.5\txw2-4.0.5.jar;C:\Users\gusta\.m2\repository\com\sun\istack\istack-commons-runtime\4.1.2\istack-commons-runtime-4.1.2.jar;C:\Users\gusta\.m2\repository\jakarta\inject\jakarta.inject-api\2.0.1\jakarta.inject-api-2.0.1.jar;C:\Users\gusta\.m2\repository\org\antlr\antlr4-runtime\4.13.0\antlr4-runtime-4.13.0.jar;C:\Users\gusta\.m2\repository\org\springframework\data\spring-data-jpa\3.2.5\spring-data-jpa-3.2.5.jar;C:\Users\gusta\.m2\repository\org\springframework\data\spring-data-commons\3.2.5\spring-data-commons-3.2.5.jar;C:\Users\gusta\.m2\repository\org\springframework\spring-orm\6.1.6\spring-orm-6.1.6.jar;C:\Users\gusta\.m2\repository\org\springframework\spring-tx\6.1.6\spring-tx-6.1.6.jar;C:\Users\gusta\.m2\repository\org\slf4j\slf4j-api\2.0.13\slf4j-api-2.0.13.jar;C:\Users\gusta\.m2\repository\org\springframework\spring-aspects\6.1.6\spring-aspects-6.1.6.jar;C:\Users\gusta\.m2\repository\org\springframework\boot\spring-boot-starter-validation\3.2.5\spring-boot-starter-validation-3.2.5.jar;C:\Users\gusta\.m2\repository\org\apache\tomcat\embed\tomcat-embed-el\10.1.20\tomcat-embed-el-10.1.20.jar;C:\Users\gusta\.m2\repository\org\hibernate\validator\hibernate-validator\8.0.1.Final\hibernate-validator-8.0.1.Final.jar;C:\Users\gusta\.m2\repository\jakarta\validation\jakarta.validation-api\3.0.2\jakarta.validation-api-3.0.2.jar;C:\Users\gusta\.m2\repository\org\springframework\boot\spring-boot-starter-security\3.2.5\spring-boot-starter-security-3.2.5.jar;C:\Users\gusta\.m2\repository\org\springframework\spring-aop\6.1.6\spring-aop-6.1.6.jar;C:\Users\gusta\.m2\repository\org\springframework\security\spring-security-config\6.2.4\spring-security-config-6.2.4.jar;C:\Users\gusta\.m2\repository\org\springframework\security\spring-security-web\6.2.4\spring-security-web-6.2.4.jar;C:\Users\gusta\.m2\repository\com\h2database\h2\2.2.224\h2-2.2.224.jar;C:\Users\gusta\.m2\repository\org\postgresql\postgresql\42.6.2\postgresql-42.6.2.jar;C:\Users\gusta\.m2\repository\org\checkerframework\checker-qual\3.31.0\checker-qual-3.31.0.jar;C:\Users\gusta\.m2\repository\org\flywaydb\flyway-core\9.22.3\flyway-core-9.22.3.jar;C:\Users\gusta\.m2\repository\com\fasterxml\jackson\dataformat\jackson-dataformat-toml\2.15.4\jackson-dataformat-toml-2.15.4.jar;C:\Users\gusta\.m2\repository\com\fasterxml\jackson\core\jackson-core\2.15.4\jackson-core-2.15.4.jar;C:\Users\gusta\.m2\repository\com\google\code\gson\gson\2.10.1\gson-2.10.1.jar;C:\Users\gusta\.m2\repository\org\springframework\boot\spring-boot-starter-test\3.2.5\spring-boot-starter-test-3.2.5.jar;C:\Users\gusta\.m2\repository\org\springframework\boot\spring-boot-test\3.2.5\spring-boot-test-3.2.5.jar;C:\Users\gusta\.m2\repository\org\springframework\boot\spring-boot-test-autoconfigure\3.2.5\spring-boot-test-autoconfigure-3.2.5.jar;C:\Users\gusta\.m2\repository\com\jayway\jsonpath\json-path\2.9.0\json-path-2.9.0.jar;C:\Users\gusta\.m2\repository\jakarta\xml\bind\jakarta.xml.bind-api\4.0.2\jakarta.xml.bind-api-4.0.2.jar;C:\Users\gusta\.m2\repository\jakarta\activation\jakarta.activation-api\2.1.3\jakarta.activation-api-2.1.3.jar;C:\Users\gusta\.m2\repository\net\minidev\json-smart\2.5.1\json-smart-2.5.1.jar;C:\Users\gusta\.m2\repository\net\minidev\accessors-smart\2.5.1\accessors-smart-2.5.1.jar;C:\Users\gusta\.m2\repository\org\ow2\asm\asm\9.6\asm-9.6.jar;C:\Users\gusta\.m2\repository\org\assertj\assertj-core\3.24.2\assertj-core-3.24.2.jar;C:\Users\gusta\.m2\repository\org\awaitility\awaitility\4.2.1\awaitility-4.2.1.jar;C:\Users\gusta\.m2\repository\org\hamcrest\hamcrest\2.2\hamcrest-2.2.jar;C:\Users\gusta\.m2\repository\org\junit\jupiter\junit-jupiter\5.10.2\junit-jupiter-5.10.2.jar;C:\Users\gusta\.m2\repository\org\junit\jupiter\junit-jupiter-api\5.10.2\junit-jupiter-api-5.10.2.jar;C:\Users\gusta\.m2\repository\org\opentest4j\opentest4j\1.3.0\opentest4j-1.3.0.jar;C:\Users\gusta\.m2\repository\org\junit\platform\junit-platform-commons\1.10.2\junit-platform-commons-1.10.2.jar;C:\Users\gusta\.m2\repository\org\apiguardian\apiguardian-api\1.1.2\apiguardian-api-1.1.2.jar;C:\Users\gusta\.m2\repository\org\junit\jupiter\junit-jupiter-params\5.10.2\junit-jupiter-params-5.10.2.jar;C:\Users\gusta\.m2\repository\org\junit\jupiter\junit-jupiter-engine\5.10.2\junit-jupiter-engine-5.10.2.jar;C:\Users\gusta\.m2\repository\org\junit\platform\junit-platform-engine\1.10.2\junit-platform-engine-1.10.2.jar;C:\Users\gusta\.m2\repository\org\mockito\mockito-core\5.7.0\mockito-core-5.7.0.jar;C:\Users\gusta\.m2\repository\net\bytebuddy\byte-buddy-agent\1.14.13\byte-buddy-agent-1.14.13.jar;C:\Users\gusta\.m2\repository\org\objenesis\objenesis\3.3\objenesis-3.3.jar;C:\Users\gusta\.m2\repository\org\mockito\mockito-junit-jupiter\5.7.0\mockito-junit-jupiter-5.7.0.jar;C:\Users\gusta\.m2\repository\org\skyscreamer\jsonassert\1.5.1\jsonassert-1.5.1.jar;C:\Users\gusta\.m2\repository\com\vaadin\external\google\android-json\0.0.20131108.vaadin1\android-json-0.0.20131108.vaadin1.jar;C:\Users\gusta\.m2\repository\org\springframework\spring-core\6.1.6\spring-core-6.1.6.jar;C:\Users\gusta\.m2\repository\org\springframework\spring-jcl\6.1.6\spring-jcl-6.1.6.jar;C:\Users\gusta\.m2\repository\org\springframework\spring-test\6.1.6\spring-test-6.1.6.jar;C:\Users\gusta\.m2\repository\org\xmlunit\xmlunit-core\2.9.1\xmlunit-core-2.9.1.jar;C:\Users\gusta\.m2\repository\org\springframework\security\spring-security-test\6.2.4\spring-security-test-6.2.4.jar;C:\Users\gusta\.m2\repository\org\springframework\security\spring-security-core\6.2.4\spring-security-core-6.2.4.jar;C:\Users\gusta\.m2\repository\org\springframework\security\spring-security-crypto\6.2.4\spring-security-crypto-6.2.4.jar;C:\Users\gusta\.m2\repository\com\auth0\java-jwt\4.4.0\java-jwt-4.4.0.jar;C:\Users\gusta\.m2\repository\com\fasterxml\jackson\core\jackson-databind\2.15.4\jackson-databind-2.15.4.jar;C:\Users\gusta\.m2\repository\com\fasterxml\jackson\core\jackson-annotations\2.15.4\jackson-annotations-2.15.4.jar;"/>
+    <property name="java.vm.vendor" value="Eclipse Adoptium"/>
+    <property name="sun.arch.data.model" value="64"/>
+    <property name="user.variant" value=""/>
+    <property name="java.vendor.url" value="https://adoptium.net/"/>
+    <property name="user.timezone" value="America/Buenos_Aires"/>
+    <property name="org.jboss.logging.provider" value="slf4j"/>
+    <property name="os.name" value="Windows 11"/>
+    <property name="java.vm.specification.version" value="21"/>
+    <property name="sun.java.launcher" value="SUN_STANDARD"/>
+    <property name="user.country" value="AR"/>
+    <property name="sun.boot.library.path" value="C:\Program Files\Eclipse Adoptium\jdk-21.0.11.10-hotspot\bin"/>
+    <property name="sun.java.command" value="C:\Users\gusta\AppData\Local\Temp\surefire13607270916530745146\surefirebooter-20260523205636633_3.jar C:\Users\gusta\AppData\Local\Temp\surefire13607270916530745146 2026-05-23T20-56-36_479-jvmRun1 surefire-20260523205636633_1tmp surefire_0-20260523205636633_2tmp"/>
+    <property name="jdk.debug" value="release"/>
+    <property name="surefire.test.class.path" value="D:\Windows\Documentos\UTN-Ingreso\Tecnic progr\3er cuatrimestre\Programacion III\PROYECTO-POKEMON\pokemon-tcg-backend\target\test-classes;D:\Windows\Documentos\UTN-Ingreso\Tecnic progr\3er cuatrimestre\Programacion III\PROYECTO-POKEMON\pokemon-tcg-backend\target\classes;C:\Users\gusta\.m2\repository\org\springframework\boot\spring-boot-starter-web\3.2.5\spring-boot-starter-web-3.2.5.jar;C:\Users\gusta\.m2\repository\org\springframework\boot\spring-boot-starter\3.2.5\spring-boot-starter-3.2.5.jar;C:\Users\gusta\.m2\repository\org\springframework\boot\spring-boot\3.2.5\spring-boot-3.2.5.jar;C:\Users\gusta\.m2\repository\org\springframework\boot\spring-boot-autoconfigure\3.2.5\spring-boot-autoconfigure-3.2.5.jar;C:\Users\gusta\.m2\repository\org\springframework\boot\spring-boot-starter-logging\3.2.5\spring-boot-starter-logging-3.2.5.jar;C:\Users\gusta\.m2\repository\ch\qos\logback\logback-classic\1.4.14\logback-classic-1.4.14.jar;C:\Users\gusta\.m2\repository\ch\qos\logback\logback-core\1.4.14\logback-core-1.4.14.jar;C:\Users\gusta\.m2\repository\org\apache\logging\log4j\log4j-to-slf4j\2.21.1\log4j-to-slf4j-2.21.1.jar;C:\Users\gusta\.m2\repository\org\apache\logging\log4j\log4j-api\2.21.1\log4j-api-2.21.1.jar;C:\Users\gusta\.m2\repository\org\slf4j\jul-to-slf4j\2.0.13\jul-to-slf4j-2.0.13.jar;C:\Users\gusta\.m2\repository\jakarta\annotation\jakarta.annotation-api\2.1.1\jakarta.annotation-api-2.1.1.jar;C:\Users\gusta\.m2\repository\org\yaml\snakeyaml\2.2\snakeyaml-2.2.jar;C:\Users\gusta\.m2\repository\org\springframework\boot\spring-boot-starter-json\3.2.5\spring-boot-starter-json-3.2.5.jar;C:\Users\gusta\.m2\repository\com\fasterxml\jackson\datatype\jackson-datatype-jdk8\2.15.4\jackson-datatype-jdk8-2.15.4.jar;C:\Users\gusta\.m2\repository\com\fasterxml\jackson\datatype\jackson-datatype-jsr310\2.15.4\jackson-datatype-jsr310-2.15.4.jar;C:\Users\gusta\.m2\repository\com\fasterxml\jackson\module\jackson-module-parameter-names\2.15.4\jackson-module-parameter-names-2.15.4.jar;C:\Users\gusta\.m2\repository\org\springframework\boot\spring-boot-starter-tomcat\3.2.5\spring-boot-starter-tomcat-3.2.5.jar;C:\Users\gusta\.m2\repository\org\apache\tomcat\embed\tomcat-embed-core\10.1.20\tomcat-embed-core-10.1.20.jar;C:\Users\gusta\.m2\repository\org\apache\tomcat\embed\tomcat-embed-websocket\10.1.20\tomcat-embed-websocket-10.1.20.jar;C:\Users\gusta\.m2\repository\org\springframework\spring-web\6.1.6\spring-web-6.1.6.jar;C:\Users\gusta\.m2\repository\org\springframework\spring-beans\6.1.6\spring-beans-6.1.6.jar;C:\Users\gusta\.m2\repository\io\micrometer\micrometer-observation\1.12.5\micrometer-observation-1.12.5.jar;C:\Users\gusta\.m2\repository\io\micrometer\micrometer-commons\1.12.5\micrometer-commons-1.12.5.jar;C:\Users\gusta\.m2\repository\org\springframework\spring-webmvc\6.1.6\spring-webmvc-6.1.6.jar;C:\Users\gusta\.m2\repository\org\springframework\spring-context\6.1.6\spring-context-6.1.6.jar;C:\Users\gusta\.m2\repository\org\springframework\spring-expression\6.1.6\spring-expression-6.1.6.jar;C:\Users\gusta\.m2\repository\org\springframework\boot\spring-boot-starter-websocket\3.2.5\spring-boot-starter-websocket-3.2.5.jar;C:\Users\gusta\.m2\repository\org\springframework\spring-messaging\6.1.6\spring-messaging-6.1.6.jar;C:\Users\gusta\.m2\repository\org\springframework\spring-websocket\6.1.6\spring-websocket-6.1.6.jar;C:\Users\gusta\.m2\repository\org\springframework\boot\spring-boot-starter-data-jpa\3.2.5\spring-boot-starter-data-jpa-3.2.5.jar;C:\Users\gusta\.m2\repository\org\springframework\boot\spring-boot-starter-aop\3.2.5\spring-boot-starter-aop-3.2.5.jar;C:\Users\gusta\.m2\repository\org\aspectj\aspectjweaver\1.9.22\aspectjweaver-1.9.22.jar;C:\Users\gusta\.m2\repository\org\springframework\boot\spring-boot-starter-jdbc\3.2.5\spring-boot-starter-jdbc-3.2.5.jar;C:\Users\gusta\.m2\repository\com\zaxxer\HikariCP\5.0.1\HikariCP-5.0.1.jar;C:\Users\gusta\.m2\repository\org\springframework\spring-jdbc\6.1.6\spring-jdbc-6.1.6.jar;C:\Users\gusta\.m2\repository\org\hibernate\orm\hibernate-core\6.4.4.Final\hibernate-core-6.4.4.Final.jar;C:\Users\gusta\.m2\repository\jakarta\persistence\jakarta.persistence-api\3.1.0\jakarta.persistence-api-3.1.0.jar;C:\Users\gusta\.m2\repository\jakarta\transaction\jakarta.transaction-api\2.0.1\jakarta.transaction-api-2.0.1.jar;C:\Users\gusta\.m2\repository\org\jboss\logging\jboss-logging\3.5.3.Final\jboss-logging-3.5.3.Final.jar;C:\Users\gusta\.m2\repository\org\hibernate\common\hibernate-commons-annotations\6.0.6.Final\hibernate-commons-annotations-6.0.6.Final.jar;C:\Users\gusta\.m2\repository\io\smallrye\jandex\3.1.2\jandex-3.1.2.jar;C:\Users\gusta\.m2\repository\com\fasterxml\classmate\1.6.0\classmate-1.6.0.jar;C:\Users\gusta\.m2\repository\net\bytebuddy\byte-buddy\1.14.13\byte-buddy-1.14.13.jar;C:\Users\gusta\.m2\repository\org\glassfish\jaxb\jaxb-runtime\4.0.5\jaxb-runtime-4.0.5.jar;C:\Users\gusta\.m2\repository\org\glassfish\jaxb\jaxb-core\4.0.5\jaxb-core-4.0.5.jar;C:\Users\gusta\.m2\repository\org\eclipse\angus\angus-activation\2.0.2\angus-activation-2.0.2.jar;C:\Users\gusta\.m2\repository\org\glassfish\jaxb\txw2\4.0.5\txw2-4.0.5.jar;C:\Users\gusta\.m2\repository\com\sun\istack\istack-commons-runtime\4.1.2\istack-commons-runtime-4.1.2.jar;C:\Users\gusta\.m2\repository\jakarta\inject\jakarta.inject-api\2.0.1\jakarta.inject-api-2.0.1.jar;C:\Users\gusta\.m2\repository\org\antlr\antlr4-runtime\4.13.0\antlr4-runtime-4.13.0.jar;C:\Users\gusta\.m2\repository\org\springframework\data\spring-data-jpa\3.2.5\spring-data-jpa-3.2.5.jar;C:\Users\gusta\.m2\repository\org\springframework\data\spring-data-commons\3.2.5\spring-data-commons-3.2.5.jar;C:\Users\gusta\.m2\repository\org\springframework\spring-orm\6.1.6\spring-orm-6.1.6.jar;C:\Users\gusta\.m2\repository\org\springframework\spring-tx\6.1.6\spring-tx-6.1.6.jar;C:\Users\gusta\.m2\repository\org\slf4j\slf4j-api\2.0.13\slf4j-api-2.0.13.jar;C:\Users\gusta\.m2\repository\org\springframework\spring-aspects\6.1.6\spring-aspects-6.1.6.jar;C:\Users\gusta\.m2\repository\org\springframework\boot\spring-boot-starter-validation\3.2.5\spring-boot-starter-validation-3.2.5.jar;C:\Users\gusta\.m2\repository\org\apache\tomcat\embed\tomcat-embed-el\10.1.20\tomcat-embed-el-10.1.20.jar;C:\Users\gusta\.m2\repository\org\hibernate\validator\hibernate-validator\8.0.1.Final\hibernate-validator-8.0.1.Final.jar;C:\Users\gusta\.m2\repository\jakarta\validation\jakarta.validation-api\3.0.2\jakarta.validation-api-3.0.2.jar;C:\Users\gusta\.m2\repository\org\springframework\boot\spring-boot-starter-security\3.2.5\spring-boot-starter-security-3.2.5.jar;C:\Users\gusta\.m2\repository\org\springframework\spring-aop\6.1.6\spring-aop-6.1.6.jar;C:\Users\gusta\.m2\repository\org\springframework\security\spring-security-config\6.2.4\spring-security-config-6.2.4.jar;C:\Users\gusta\.m2\repository\org\springframework\security\spring-security-web\6.2.4\spring-security-web-6.2.4.jar;C:\Users\gusta\.m2\repository\com\h2database\h2\2.2.224\h2-2.2.224.jar;C:\Users\gusta\.m2\repository\org\postgresql\postgresql\42.6.2\postgresql-42.6.2.jar;C:\Users\gusta\.m2\repository\org\checkerframework\checker-qual\3.31.0\checker-qual-3.31.0.jar;C:\Users\gusta\.m2\repository\org\flywaydb\flyway-core\9.22.3\flyway-core-9.22.3.jar;C:\Users\gusta\.m2\repository\com\fasterxml\jackson\dataformat\jackson-dataformat-toml\2.15.4\jackson-dataformat-toml-2.15.4.jar;C:\Users\gusta\.m2\repository\com\fasterxml\jackson\core\jackson-core\2.15.4\jackson-core-2.15.4.jar;C:\Users\gusta\.m2\repository\com\google\code\gson\gson\2.10.1\gson-2.10.1.jar;C:\Users\gusta\.m2\repository\org\springframework\boot\spring-boot-starter-test\3.2.5\spring-boot-starter-test-3.2.5.jar;C:\Users\gusta\.m2\repository\org\springframework\boot\spring-boot-test\3.2.5\spring-boot-test-3.2.5.jar;C:\Users\gusta\.m2\repository\org\springframework\boot\spring-boot-test-autoconfigure\3.2.5\spring-boot-test-autoconfigure-3.2.5.jar;C:\Users\gusta\.m2\repository\com\jayway\jsonpath\json-path\2.9.0\json-path-2.9.0.jar;C:\Users\gusta\.m2\repository\jakarta\xml\bind\jakarta.xml.bind-api\4.0.2\jakarta.xml.bind-api-4.0.2.jar;C:\Users\gusta\.m2\repository\jakarta\activation\jakarta.activation-api\2.1.3\jakarta.activation-api-2.1.3.jar;C:\Users\gusta\.m2\repository\net\minidev\json-smart\2.5.1\json-smart-2.5.1.jar;C:\Users\gusta\.m2\repository\net\minidev\accessors-smart\2.5.1\accessors-smart-2.5.1.jar;C:\Users\gusta\.m2\repository\org\ow2\asm\asm\9.6\asm-9.6.jar;C:\Users\gusta\.m2\repository\org\assertj\assertj-core\3.24.2\assertj-core-3.24.2.jar;C:\Users\gusta\.m2\repository\org\awaitility\awaitility\4.2.1\awaitility-4.2.1.jar;C:\Users\gusta\.m2\repository\org\hamcrest\hamcrest\2.2\hamcrest-2.2.jar;C:\Users\gusta\.m2\repository\org\junit\jupiter\junit-jupiter\5.10.2\junit-jupiter-5.10.2.jar;C:\Users\gusta\.m2\repository\org\junit\jupiter\junit-jupiter-api\5.10.2\junit-jupiter-api-5.10.2.jar;C:\Users\gusta\.m2\repository\org\opentest4j\opentest4j\1.3.0\opentest4j-1.3.0.jar;C:\Users\gusta\.m2\repository\org\junit\platform\junit-platform-commons\1.10.2\junit-platform-commons-1.10.2.jar;C:\Users\gusta\.m2\repository\org\apiguardian\apiguardian-api\1.1.2\apiguardian-api-1.1.2.jar;C:\Users\gusta\.m2\repository\org\junit\jupiter\junit-jupiter-params\5.10.2\junit-jupiter-params-5.10.2.jar;C:\Users\gusta\.m2\repository\org\junit\jupiter\junit-jupiter-engine\5.10.2\junit-jupiter-engine-5.10.2.jar;C:\Users\gusta\.m2\repository\org\junit\platform\junit-platform-engine\1.10.2\junit-platform-engine-1.10.2.jar;C:\Users\gusta\.m2\repository\org\mockito\mockito-core\5.7.0\mockito-core-5.7.0.jar;C:\Users\gusta\.m2\repository\net\bytebuddy\byte-buddy-agent\1.14.13\byte-buddy-agent-1.14.13.jar;C:\Users\gusta\.m2\repository\org\objenesis\objenesis\3.3\objenesis-3.3.jar;C:\Users\gusta\.m2\repository\org\mockito\mockito-junit-jupiter\5.7.0\mockito-junit-jupiter-5.7.0.jar;C:\Users\gusta\.m2\repository\org\skyscreamer\jsonassert\1.5.1\jsonassert-1.5.1.jar;C:\Users\gusta\.m2\repository\com\vaadin\external\google\android-json\0.0.20131108.vaadin1\android-json-0.0.20131108.vaadin1.jar;C:\Users\gusta\.m2\repository\org\springframework\spring-core\6.1.6\spring-core-6.1.6.jar;C:\Users\gusta\.m2\repository\org\springframework\spring-jcl\6.1.6\spring-jcl-6.1.6.jar;C:\Users\gusta\.m2\repository\org\springframework\spring-test\6.1.6\spring-test-6.1.6.jar;C:\Users\gusta\.m2\repository\org\xmlunit\xmlunit-core\2.9.1\xmlunit-core-2.9.1.jar;C:\Users\gusta\.m2\repository\org\springframework\security\spring-security-test\6.2.4\spring-security-test-6.2.4.jar;C:\Users\gusta\.m2\repository\org\springframework\security\spring-security-core\6.2.4\spring-security-core-6.2.4.jar;C:\Users\gusta\.m2\repository\org\springframework\security\spring-security-crypto\6.2.4\spring-security-crypto-6.2.4.jar;C:\Users\gusta\.m2\repository\com\auth0\java-jwt\4.4.0\java-jwt-4.4.0.jar;C:\Users\gusta\.m2\repository\com\fasterxml\jackson\core\jackson-databind\2.15.4\jackson-databind-2.15.4.jar;C:\Users\gusta\.m2\repository\com\fasterxml\jackson\core\jackson-annotations\2.15.4\jackson-annotations-2.15.4.jar;"/>
+    <property name="sun.cpu.endian" value="little"/>
+    <property name="user.home" value="C:\Users\gusta"/>
+    <property name="user.language" value="es"/>
+    <property name="java.specification.vendor" value="Oracle Corporation"/>
+    <property name="java.version.date" value="2026-04-21"/>
+    <property name="java.home" value="C:\Program Files\Eclipse Adoptium\jdk-21.0.11.10-hotspot"/>
+    <property name="file.separator" value="\"/>
+    <property name="basedir" value="D:\Windows\Documentos\UTN-Ingreso\Tecnic progr\3er cuatrimestre\Programacion III\PROYECTO-POKEMON\pokemon-tcg-backend"/>
+    <property name="java.vm.compressedOopsMode" value="Zero based"/>
+    <property name="line.separator" value="&#10;"/>
+    <property name="java.vm.specification.vendor" value="Oracle Corporation"/>
+    <property name="java.specification.name" value="Java Platform API Specification"/>
+    <property name="FILE_LOG_CHARSET" value="UTF-8"/>
+    <property name="java.awt.headless" value="true"/>
+    <property name="surefire.real.class.path" value="C:\Users\gusta\AppData\Local\Temp\surefire13607270916530745146\surefirebooter-20260523205636633_3.jar"/>
+    <property name="user.script" value=""/>
+    <property name="sun.management.compiler" value="HotSpot 64-Bit Tiered Compilers"/>
+    <property name="java.runtime.version" value="21.0.11+10-LTS"/>
+    <property name="user.name" value="gusta"/>
+    <property name="stdout.encoding" value="Cp1252"/>
+    <property name="path.separator" value=";"/>
+    <property name="os.version" value="10.0"/>
+    <property name="java.runtime.name" value="OpenJDK Runtime Environment"/>
+    <property name="file.encoding" value="UTF-8"/>
+    <property name="java.vm.name" value="OpenJDK 64-Bit Server VM"/>
+    <property name="java.vendor.version" value="Temurin-21.0.11+10"/>
+    <property name="localRepository" value="C:\Users\gusta\.m2\repository"/>
+    <property name="java.vendor.url.bug" value="https://github.com/adoptium/adoptium-support/issues"/>
+    <property name="java.io.tmpdir" value="C:\Users\gusta\AppData\Local\Temp\"/>
+    <property name="com.zaxxer.hikari.pool_number" value="1"/>
+    <property name="java.version" value="21.0.11"/>
+    <property name="user.dir" value="D:\Windows\Documentos\UTN-Ingreso\Tecnic progr\3er cuatrimestre\Programacion III\PROYECTO-POKEMON\pokemon-tcg-backend"/>
+    <property name="os.arch" value="amd64"/>
+    <property name="java.vm.specification.name" value="Java Virtual Machine Specification"/>
+    <property name="PID" value="21428"/>
+    <property name="sun.os.patch.level" value=""/>
+    <property name="CONSOLE_LOG_CHARSET" value="UTF-8"/>
+    <property name="native.encoding" value="Cp1252"/>
+    <property name="java.library.path" value="C:\Program Files\Eclipse Adoptium\jdk-21.0.11.10-hotspot\bin;C:\WINDOWS\Sun\Java\bin;C:\WINDOWS\system32;C:\WINDOWS;C:/Users/gusta/.gemini/antigravity/bin;C:\Users\gusta\AppData\Roaming\Antigravity\bin;C:\Users\gusta\.sdkman\candidates\maven\3.9.15\bin;C:\Program Files\Eclipse Adoptium\jdk-21.0.11.10-hotspot\bin;C:\Program Files\Microsoft MPI\Bin\;C:\Program Files\Common Files\Oracle\Java\javapath;C:\WINDOWS\system32;C:\WINDOWS;C:\WINDOWS\System32\Wbem;C:\WINDOWS\System32\WindowsPowerShell\v1.0\;C:\WINDOWS\System32\OpenSSH\;C:\Program Files\Microsoft SQL Server\Client SDK\ODBC\110\Tools\Binn\;C:\Program Files\Microsoft SQL Server\150\Tools\Binn\;C:\Program Files\Microsoft SQL Server\Client SDK\ODBC\170\Tools\Binn\;C:\Program Files (x86)\Microsoft SQL Server\160\DTS\Binn\;C:\Program Files (x86)\Microsoft SQL Server\150\Tools\Binn\;C:\Program Files\Microsoft SQL Server\150\DTS\Binn\;C:\Program Files\Git\cmd;C:\Program Files\nodejs\;C:\Program Files (x86)\PowerShell\7\;C:\Program Files\dotnet\;C:\Program Files\PowerShell\7\;C:\Program Files\MySQL\MySQL Shell 8.0\bin\;C:\Users\gusta\AppData\Local\Microsoft\WindowsApps;;C:\Users\gusta\AppData\Local\Programs\Microsoft VS Code\bin;C:\Program Files\heroku\bin;C:\Users\gusta\AppData\Local\Programs\mongosh\;C:\Users\gusta\AppData\Roaming\npm;C:\Users\gusta\AppData\Local\Programs\Antigravity\bin;C:\Users\gusta\AppData\Local\Programs\Antigravity IDE\bin;."/>
+    <property name="java.vm.info" value="mixed mode, sharing"/>
+    <property name="stderr.encoding" value="Cp1252"/>
+    <property name="java.vendor" value="Eclipse Adoptium"/>
+    <property name="java.vm.version" value="21.0.11+10-LTS"/>
+    <property name="sun.io.unicode.encoding" value="UnicodeLittle"/>
+    <property name="java.class.version" value="65.0"/>
+    <property name="LOGGED_APPLICATION_NAME" value="[pokemon-tcg-backend] "/>
+  </properties>
+  <testcase name="testSearch" classname="com.team.pokemontcg.SearchTest" time="0.346">
+    <system-out><![CDATA[20:56:45.003 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [com.team.pokemontcg.SearchTest]: SearchTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+20:56:45.515 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration com.team.pokemontcg.PokemonTcgApplication for test class com.team.pokemontcg.SearchTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+ :: Spring Boot ::                (v3.2.5)
+
+2026-05-23T20:56:47.780-03:00  INFO 21428 --- [pokemon-tcg-backend] [           main] com.team.pokemontcg.SearchTest           : Starting SearchTest using Java 21.0.11 with PID 21428 (started by gusta in D:\Windows\Documentos\UTN-Ingreso\Tecnic progr\3er cuatrimestre\Programacion III\PROYECTO-POKEMON\pokemon-tcg-backend)
+2026-05-23T20:56:47.784-03:00 DEBUG 21428 --- [pokemon-tcg-backend] [           main] com.team.pokemontcg.SearchTest           : Running with Spring Boot v3.2.5, Spring v6.1.6
+2026-05-23T20:56:47.784-03:00  INFO 21428 --- [pokemon-tcg-backend] [           main] com.team.pokemontcg.SearchTest           : No active profile set, falling back to 1 default profile: "default"
+2026-05-23T20:56:51.293-03:00  INFO 21428 --- [pokemon-tcg-backend] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-05-23T20:56:51.573-03:00  INFO 21428 --- [pokemon-tcg-backend] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 244 ms. Found 5 JPA repository interfaces.
+2026-05-23T20:56:53.730-03:00  INFO 21428 --- [pokemon-tcg-backend] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-05-23T20:56:55.402-03:00  INFO 21428 --- [pokemon-tcg-backend] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection conn0: url=jdbc:h2:mem:pokemontcgdb user=SA
+2026-05-23T20:56:55.412-03:00  INFO 21428 --- [pokemon-tcg-backend] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-05-23T20:56:55.917-03:00  INFO 21428 --- [pokemon-tcg-backend] [           main] o.f.c.internal.license.VersionPrinter    : Flyway Community Edition 9.22.3 by Redgate
+2026-05-23T20:56:55.918-03:00  INFO 21428 --- [pokemon-tcg-backend] [           main] o.f.c.internal.license.VersionPrinter    : See release notes here: https://rd.gt/416ObMi
+2026-05-23T20:56:55.918-03:00  INFO 21428 --- [pokemon-tcg-backend] [           main] o.f.c.internal.license.VersionPrinter    : 
+2026-05-23T20:56:56.304-03:00  INFO 21428 --- [pokemon-tcg-backend] [           main] org.flywaydb.core.FlywayExecutor         : Database: jdbc:h2:mem:pokemontcgdb (H2 2.2)
+2026-05-23T20:56:56.340-03:00  WARN 21428 --- [pokemon-tcg-backend] [           main] o.f.c.internal.database.base.Database    : Flyway upgrade recommended: H2 2.2.224 is newer than this version of Flyway and support has not been tested. The latest supported version of H2 is 2.2.220.
+2026-05-23T20:56:56.434-03:00  INFO 21428 --- [pokemon-tcg-backend] [           main] o.f.c.i.s.JdbcTableSchemaHistory         : Schema history table "PUBLIC"."flyway_schema_history" does not exist yet
+2026-05-23T20:56:56.449-03:00  INFO 21428 --- [pokemon-tcg-backend] [           main] o.f.core.internal.command.DbValidate     : Successfully validated 3 migrations (execution time 00:00.068s)
+2026-05-23T20:56:56.477-03:00  INFO 21428 --- [pokemon-tcg-backend] [           main] o.f.c.i.s.JdbcTableSchemaHistory         : Creating Schema History table "PUBLIC"."flyway_schema_history" ...
+2026-05-23T20:56:56.592-03:00  INFO 21428 --- [pokemon-tcg-backend] [           main] o.f.core.internal.command.DbMigrate      : Current version of schema "PUBLIC": << Empty Schema >>
+2026-05-23T20:56:56.624-03:00  INFO 21428 --- [pokemon-tcg-backend] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "PUBLIC" to version "1 - init schema"
+2026-05-23T20:56:56.693-03:00  INFO 21428 --- [pokemon-tcg-backend] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "PUBLIC" to version "2 - add optional features"
+2026-05-23T20:56:56.775-03:00  INFO 21428 --- [pokemon-tcg-backend] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "PUBLIC" to version "3 - add bot memory"
+2026-05-23T20:56:56.810-03:00  INFO 21428 --- [pokemon-tcg-backend] [           main] o.f.core.internal.command.DbMigrate      : Successfully applied 3 migrations to schema "PUBLIC", now at version v3 (execution time 00:00.116s)
+2026-05-23T20:56:57.176-03:00  INFO 21428 --- [pokemon-tcg-backend] [           main] o.hibernate.jpa.internal.util.LogHelper  : HHH000204: Processing PersistenceUnitInfo [name: default]
+2026-05-23T20:56:57.506-03:00  INFO 21428 --- [pokemon-tcg-backend] [           main] org.hibernate.Version                    : HHH000412: Hibernate ORM core version 6.4.4.Final
+2026-05-23T20:56:57.684-03:00  INFO 21428 --- [pokemon-tcg-backend] [           main] o.h.c.internal.RegionFactoryInitiator    : HHH000026: Second-level cache disabled
+2026-05-23T20:56:58.187-03:00  INFO 21428 --- [pokemon-tcg-backend] [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-05-23T20:56:58.385-03:00  WARN 21428 --- [pokemon-tcg-backend] [           main] org.hibernate.orm.deprecation            : HHH90000025: H2Dialect does not need to be specified explicitly using 'hibernate.dialect' (remove the property setting and it will be selected by default)
+2026-05-23T20:57:01.504-03:00  INFO 21428 --- [pokemon-tcg-backend] [           main] o.h.e.t.j.p.i.JtaPlatformInitiator       : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-05-23T20:57:01.510-03:00  INFO 21428 --- [pokemon-tcg-backend] [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-05-23T20:57:02.058-03:00  INFO 21428 --- [pokemon-tcg-backend] [           main] o.s.d.j.r.query.QueryEnhancerFactory     : Hibernate is in classpath; If applicable, HQL parser will be used.
+2026-05-23T20:57:03.377-03:00  WARN 21428 --- [pokemon-tcg-backend] [           main] JpaBaseConfiguration$JpaWebConfiguration : spring.jpa.open-in-view is enabled by default. Therefore, database queries may be performed during view rendering. Explicitly configure spring.jpa.open-in-view to disable this warning
+2026-05-23T20:57:03.405-03:00  WARN 21428 --- [pokemon-tcg-backend] [           main] .s.s.UserDetailsServiceAutoConfiguration : 
+
+Using generated security password: 8e2e0d6f-ed5a-4a3b-880d-8e5d3abfe4c9
+
+This generated password is for development use only. Your security configuration must be updated before running your application in production.
+
+2026-05-23T20:57:03.926-03:00  INFO 21428 --- [pokemon-tcg-backend] [           main] o.s.s.web.DefaultSecurityFilterChain     : Will secure any request with [org.springframework.security.web.session.DisableEncodeUrlFilter@7953145f, org.springframework.security.web.context.request.async.WebAsyncManagerIntegrationFilter@411498f1, org.springframework.security.web.context.SecurityContextHolderFilter@29a9ea3f, org.springframework.security.web.header.HeaderWriterFilter@7c357ff0, org.springframework.web.filter.CorsFilter@269e0783, org.springframework.security.web.authentication.logout.LogoutFilter@294d961a, com.team.pokemontcg.config.JwtAuthenticationFilter@260fb925, org.springframework.security.web.savedrequest.RequestCacheAwareFilter@6697a476, org.springframework.security.web.servletapi.SecurityContextHolderAwareRequestFilter@3d4920f5, org.springframework.security.web.authentication.AnonymousAuthenticationFilter@47e4aa8d, org.springframework.security.web.access.ExceptionTranslationFilter@156d1aec, org.springframework.security.web.access.intercept.AuthorizationFilter@7d18bcf8]
+2026-05-23T20:57:04.511-03:00  INFO 21428 --- [pokemon-tcg-backend] [           main] o.s.b.a.h2.H2ConsoleAutoConfiguration    : H2 console available at '/h2-console'. Database available at 'jdbc:h2:mem:pokemontcgdb'
+2026-05-23T20:57:04.571-03:00  INFO 21428 --- [pokemon-tcg-backend] [           main] o.s.m.s.b.SimpleBrokerMessageHandler     : Starting...
+2026-05-23T20:57:04.571-03:00  INFO 21428 --- [pokemon-tcg-backend] [           main] o.s.m.s.b.SimpleBrokerMessageHandler     : BrokerAvailabilityEvent[available=true, SimpleBrokerMessageHandler [org.springframework.messaging.simp.broker.DefaultSubscriptionRegistry@cf10153]]
+2026-05-23T20:57:04.573-03:00  INFO 21428 --- [pokemon-tcg-backend] [           main] o.s.m.s.b.SimpleBrokerMessageHandler     : Started.
+2026-05-23T20:57:04.588-03:00  INFO 21428 --- [pokemon-tcg-backend] [           main] com.team.pokemontcg.SearchTest           : Started SearchTest in 18.324 seconds (process running for 27.779)
+Hibernate: select count(*) from card_cache cc1_0
+2026-05-23T20:57:04.726-03:00  INFO 21428 --- [pokemon-tcg-backend] [           main] c.team.pokemontcg.service.CardService    : Sembrando base de datos local con cartas del Set XY1...
+Hibernate: select cc1_0.id,cc1_0.attacks_json,cc1_0.cached_at,cc1_0.hp,cc1_0.image_url,cc1_0.name,cc1_0.resistance_type,cc1_0.resistance_value,cc1_0.retreat_cost_json,cc1_0.subtypes,cc1_0.supertype,cc1_0.trainer_effect_strategy_id,cc1_0.types,cc1_0.weakness_multiplier,cc1_0.weakness_type from card_cache cc1_0 where cc1_0.id=?
+Hibernate: insert into card_cache (attacks_json,cached_at,hp,image_url,name,resistance_type,resistance_value,retreat_cost_json,subtypes,supertype,trainer_effect_strategy_id,types,weakness_multiplier,weakness_type,id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: select cc1_0.id,cc1_0.attacks_json,cc1_0.cached_at,cc1_0.hp,cc1_0.image_url,cc1_0.name,cc1_0.resistance_type,cc1_0.resistance_value,cc1_0.retreat_cost_json,cc1_0.subtypes,cc1_0.supertype,cc1_0.trainer_effect_strategy_id,cc1_0.types,cc1_0.weakness_multiplier,cc1_0.weakness_type from card_cache cc1_0 where cc1_0.id=?
+Hibernate: insert into card_cache (attacks_json,cached_at,hp,image_url,name,resistance_type,resistance_value,retreat_cost_json,subtypes,supertype,trainer_effect_strategy_id,types,weakness_multiplier,weakness_type,id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: select cc1_0.id,cc1_0.attacks_json,cc1_0.cached_at,cc1_0.hp,cc1_0.image_url,cc1_0.name,cc1_0.resistance_type,cc1_0.resistance_value,cc1_0.retreat_cost_json,cc1_0.subtypes,cc1_0.supertype,cc1_0.trainer_effect_strategy_id,cc1_0.types,cc1_0.weakness_multiplier,cc1_0.weakness_type from card_cache cc1_0 where cc1_0.id=?
+Hibernate: insert into card_cache (attacks_json,cached_at,hp,image_url,name,resistance_type,resistance_value,retreat_cost_json,subtypes,supertype,trainer_effect_strategy_id,types,weakness_multiplier,weakness_type,id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: select cc1_0.id,cc1_0.attacks_json,cc1_0.cached_at,cc1_0.hp,cc1_0.image_url,cc1_0.name,cc1_0.resistance_type,cc1_0.resistance_value,cc1_0.retreat_cost_json,cc1_0.subtypes,cc1_0.supertype,cc1_0.trainer_effect_strategy_id,cc1_0.types,cc1_0.weakness_multiplier,cc1_0.weakness_type from card_cache cc1_0 where cc1_0.id=?
+Hibernate: insert into card_cache (attacks_json,cached_at,hp,image_url,name,resistance_type,resistance_value,retreat_cost_json,subtypes,supertype,trainer_effect_strategy_id,types,weakness_multiplier,weakness_type,id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: select cc1_0.id,cc1_0.attacks_json,cc1_0.cached_at,cc1_0.hp,cc1_0.image_url,cc1_0.name,cc1_0.resistance_type,cc1_0.resistance_value,cc1_0.retreat_cost_json,cc1_0.subtypes,cc1_0.supertype,cc1_0.trainer_effect_strategy_id,cc1_0.types,cc1_0.weakness_multiplier,cc1_0.weakness_type from card_cache cc1_0 where cc1_0.id=?
+Hibernate: insert into card_cache (attacks_json,cached_at,hp,image_url,name,resistance_type,resistance_value,retreat_cost_json,subtypes,supertype,trainer_effect_strategy_id,types,weakness_multiplier,weakness_type,id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: select cc1_0.id,cc1_0.attacks_json,cc1_0.cached_at,cc1_0.hp,cc1_0.image_url,cc1_0.name,cc1_0.resistance_type,cc1_0.resistance_value,cc1_0.retreat_cost_json,cc1_0.subtypes,cc1_0.supertype,cc1_0.trainer_effect_strategy_id,cc1_0.types,cc1_0.weakness_multiplier,cc1_0.weakness_type from card_cache cc1_0 where cc1_0.id=?
+Hibernate: insert into card_cache (attacks_json,cached_at,hp,image_url,name,resistance_type,resistance_value,retreat_cost_json,subtypes,supertype,trainer_effect_strategy_id,types,weakness_multiplier,weakness_type,id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: select cc1_0.id,cc1_0.attacks_json,cc1_0.cached_at,cc1_0.hp,cc1_0.image_url,cc1_0.name,cc1_0.resistance_type,cc1_0.resistance_value,cc1_0.retreat_cost_json,cc1_0.subtypes,cc1_0.supertype,cc1_0.trainer_effect_strategy_id,cc1_0.types,cc1_0.weakness_multiplier,cc1_0.weakness_type from card_cache cc1_0 where cc1_0.id=?
+Hibernate: insert into card_cache (attacks_json,cached_at,hp,image_url,name,resistance_type,resistance_value,retreat_cost_json,subtypes,supertype,trainer_effect_strategy_id,types,weakness_multiplier,weakness_type,id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: select cc1_0.id,cc1_0.attacks_json,cc1_0.cached_at,cc1_0.hp,cc1_0.image_url,cc1_0.name,cc1_0.resistance_type,cc1_0.resistance_value,cc1_0.retreat_cost_json,cc1_0.subtypes,cc1_0.supertype,cc1_0.trainer_effect_strategy_id,cc1_0.types,cc1_0.weakness_multiplier,cc1_0.weakness_type from card_cache cc1_0 where cc1_0.id=?
+Hibernate: insert into card_cache (attacks_json,cached_at,hp,image_url,name,resistance_type,resistance_value,retreat_cost_json,subtypes,supertype,trainer_effect_strategy_id,types,weakness_multiplier,weakness_type,id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: select cc1_0.id,cc1_0.attacks_json,cc1_0.cached_at,cc1_0.hp,cc1_0.image_url,cc1_0.name,cc1_0.resistance_type,cc1_0.resistance_value,cc1_0.retreat_cost_json,cc1_0.subtypes,cc1_0.supertype,cc1_0.trainer_effect_strategy_id,cc1_0.types,cc1_0.weakness_multiplier,cc1_0.weakness_type from card_cache cc1_0 where cc1_0.id=?
+Hibernate: insert into card_cache (attacks_json,cached_at,hp,image_url,name,resistance_type,resistance_value,retreat_cost_json,subtypes,supertype,trainer_effect_strategy_id,types,weakness_multiplier,weakness_type,id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: select cc1_0.id,cc1_0.attacks_json,cc1_0.cached_at,cc1_0.hp,cc1_0.image_url,cc1_0.name,cc1_0.resistance_type,cc1_0.resistance_value,cc1_0.retreat_cost_json,cc1_0.subtypes,cc1_0.supertype,cc1_0.trainer_effect_strategy_id,cc1_0.types,cc1_0.weakness_multiplier,cc1_0.weakness_type from card_cache cc1_0 where cc1_0.id=?
+Hibernate: insert into card_cache (attacks_json,cached_at,hp,image_url,name,resistance_type,resistance_value,retreat_cost_json,subtypes,supertype,trainer_effect_strategy_id,types,weakness_multiplier,weakness_type,id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: select cc1_0.id,cc1_0.attacks_json,cc1_0.cached_at,cc1_0.hp,cc1_0.image_url,cc1_0.name,cc1_0.resistance_type,cc1_0.resistance_value,cc1_0.retreat_cost_json,cc1_0.subtypes,cc1_0.supertype,cc1_0.trainer_effect_strategy_id,cc1_0.types,cc1_0.weakness_multiplier,cc1_0.weakness_type from card_cache cc1_0 where cc1_0.id=?
+Hibernate: insert into card_cache (attacks_json,cached_at,hp,image_url,name,resistance_type,resistance_value,retreat_cost_json,subtypes,supertype,trainer_effect_strategy_id,types,weakness_multiplier,weakness_type,id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: select cc1_0.id,cc1_0.attacks_json,cc1_0.cached_at,cc1_0.hp,cc1_0.image_url,cc1_0.name,cc1_0.resistance_type,cc1_0.resistance_value,cc1_0.retreat_cost_json,cc1_0.subtypes,cc1_0.supertype,cc1_0.trainer_effect_strategy_id,cc1_0.types,cc1_0.weakness_multiplier,cc1_0.weakness_type from card_cache cc1_0 where cc1_0.id=?
+Hibernate: insert into card_cache (attacks_json,cached_at,hp,image_url,name,resistance_type,resistance_value,retreat_cost_json,subtypes,supertype,trainer_effect_strategy_id,types,weakness_multiplier,weakness_type,id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: select cc1_0.id,cc1_0.attacks_json,cc1_0.cached_at,cc1_0.hp,cc1_0.image_url,cc1_0.name,cc1_0.resistance_type,cc1_0.resistance_value,cc1_0.retreat_cost_json,cc1_0.subtypes,cc1_0.supertype,cc1_0.trainer_effect_strategy_id,cc1_0.types,cc1_0.weakness_multiplier,cc1_0.weakness_type from card_cache cc1_0 where cc1_0.id=?
+Hibernate: insert into card_cache (attacks_json,cached_at,hp,image_url,name,resistance_type,resistance_value,retreat_cost_json,subtypes,supertype,trainer_effect_strategy_id,types,weakness_multiplier,weakness_type,id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: select cc1_0.id,cc1_0.attacks_json,cc1_0.cached_at,cc1_0.hp,cc1_0.image_url,cc1_0.name,cc1_0.resistance_type,cc1_0.resistance_value,cc1_0.retreat_cost_json,cc1_0.subtypes,cc1_0.supertype,cc1_0.trainer_effect_strategy_id,cc1_0.types,cc1_0.weakness_multiplier,cc1_0.weakness_type from card_cache cc1_0 where cc1_0.id=?
+Hibernate: insert into card_cache (attacks_json,cached_at,hp,image_url,name,resistance_type,resistance_value,retreat_cost_json,subtypes,supertype,trainer_effect_strategy_id,types,weakness_multiplier,weakness_type,id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: select count(*) from card_cache cc1_0
+2026-05-23T20:57:04.979-03:00  INFO 21428 --- [pokemon-tcg-backend] [           main] c.team.pokemontcg.service.CardService    : Base de datos local sembrada exitosamente con 14 cartas
+Hibernate: select cc1_0.id,cc1_0.attacks_json,cc1_0.cached_at,cc1_0.hp,cc1_0.image_url,cc1_0.name,cc1_0.resistance_type,cc1_0.resistance_value,cc1_0.retreat_cost_json,cc1_0.subtypes,cc1_0.supertype,cc1_0.trainer_effect_strategy_id,cc1_0.types,cc1_0.weakness_multiplier,cc1_0.weakness_type from card_cache cc1_0 where cc1_0.id=?
+Hibernate: select cc1_0.id,cc1_0.attacks_json,cc1_0.cached_at,cc1_0.hp,cc1_0.image_url,cc1_0.name,cc1_0.resistance_type,cc1_0.resistance_value,cc1_0.retreat_cost_json,cc1_0.subtypes,cc1_0.supertype,cc1_0.trainer_effect_strategy_id,cc1_0.types,cc1_0.weakness_multiplier,cc1_0.weakness_type from card_cache cc1_0 where cc1_0.id=?
+Hibernate: select cc1_0.id,cc1_0.attacks_json,cc1_0.cached_at,cc1_0.hp,cc1_0.image_url,cc1_0.name,cc1_0.resistance_type,cc1_0.resistance_value,cc1_0.retreat_cost_json,cc1_0.subtypes,cc1_0.supertype,cc1_0.trainer_effect_strategy_id,cc1_0.types,cc1_0.weakness_multiplier,cc1_0.weakness_type from card_cache cc1_0 where cc1_0.id=?
+Hibernate: select cc1_0.id,cc1_0.attacks_json,cc1_0.cached_at,cc1_0.hp,cc1_0.image_url,cc1_0.name,cc1_0.resistance_type,cc1_0.resistance_value,cc1_0.retreat_cost_json,cc1_0.subtypes,cc1_0.supertype,cc1_0.trainer_effect_strategy_id,cc1_0.types,cc1_0.weakness_multiplier,cc1_0.weakness_type from card_cache cc1_0 where cc1_0.id=?
+Hibernate: select cc1_0.id,cc1_0.attacks_json,cc1_0.cached_at,cc1_0.hp,cc1_0.image_url,cc1_0.name,cc1_0.resistance_type,cc1_0.resistance_value,cc1_0.retreat_cost_json,cc1_0.subtypes,cc1_0.supertype,cc1_0.trainer_effect_strategy_id,cc1_0.types,cc1_0.weakness_multiplier,cc1_0.weakness_type from card_cache cc1_0 where cc1_0.id=?
+Hibernate: select cc1_0.id,cc1_0.attacks_json,cc1_0.cached_at,cc1_0.hp,cc1_0.image_url,cc1_0.name,cc1_0.resistance_type,cc1_0.resistance_value,cc1_0.retreat_cost_json,cc1_0.subtypes,cc1_0.supertype,cc1_0.trainer_effect_strategy_id,cc1_0.types,cc1_0.weakness_multiplier,cc1_0.weakness_type from card_cache cc1_0 where cc1_0.id=?
+Hibernate: select cc1_0.id,cc1_0.attacks_json,cc1_0.cached_at,cc1_0.hp,cc1_0.image_url,cc1_0.name,cc1_0.resistance_type,cc1_0.resistance_value,cc1_0.retreat_cost_json,cc1_0.subtypes,cc1_0.supertype,cc1_0.trainer_effect_strategy_id,cc1_0.types,cc1_0.weakness_multiplier,cc1_0.weakness_type from card_cache cc1_0 where cc1_0.id=?
+Hibernate: select cc1_0.id,cc1_0.attacks_json,cc1_0.cached_at,cc1_0.hp,cc1_0.image_url,cc1_0.name,cc1_0.resistance_type,cc1_0.resistance_value,cc1_0.retreat_cost_json,cc1_0.subtypes,cc1_0.supertype,cc1_0.trainer_effect_strategy_id,cc1_0.types,cc1_0.weakness_multiplier,cc1_0.weakness_type from card_cache cc1_0 where cc1_0.id=?
+Hibernate: select cc1_0.id,cc1_0.attacks_json,cc1_0.cached_at,cc1_0.hp,cc1_0.image_url,cc1_0.name,cc1_0.resistance_type,cc1_0.resistance_value,cc1_0.retreat_cost_json,cc1_0.subtypes,cc1_0.supertype,cc1_0.trainer_effect_strategy_id,cc1_0.types,cc1_0.weakness_multiplier,cc1_0.weakness_type from card_cache cc1_0 where cc1_0.id=?
+Hibernate: select count(*) from card_cache cc1_0
+2026-05-23T20:57:05.020-03:00  INFO 21428 --- [pokemon-tcg-backend] [       Thread-3] c.team.pokemontcg.service.CardService    : Sincronizando todas las cartas del Set XY1 desde: https://api.pokemontcg.io/v2/cards?q=set.id:xy1&pageSize=250
+Hibernate: select cc1_0.id,cc1_0.attacks_json,cc1_0.cached_at,cc1_0.hp,cc1_0.image_url,cc1_0.name,cc1_0.resistance_type,cc1_0.resistance_value,cc1_0.retreat_cost_json,cc1_0.subtypes,cc1_0.supertype,cc1_0.trainer_effect_strategy_id,cc1_0.types,cc1_0.weakness_multiplier,cc1_0.weakness_type from card_cache cc1_0 where lower(cc1_0.name) like lower(('%'||?||'%')) escape ''
+[ {
+  "id" : "xy1-42",
+  "name" : "Pikachu",
+  "supertype" : "POKEMON",
+  "subtypes" : [ "Basic" ],
+  "hp" : 60,
+  "types" : [ "LIGHTNING" ],
+  "weaknessType" : "FIGHTING",
+  "weaknessMultiplier" : 2,
+  "resistanceType" : "METAL",
+  "resistanceValue" : -20,
+  "retreatCost" : [ {
+    "type" : "COLORLESS",
+    "amount" : 1
+  } ],
+  "attacks" : [ {
+    "name" : "Thunder Shock",
+    "cost" : [ {
+      "type" : "LIGHTNING",
+      "amount" : 1
+    } ],
+    "baseDamage" : 20,
+    "text" : "Paraliza al rival",
+    "effectStrategyId" : "APPLY_PARALYSIS",
+    "conditions" : [ ]
+  } ],
+  "trainerEffectStrategyId" : null,
+  "imageUrl" : "https://images.pokemontcg.io/xy1/42.png",
+  "basicPokemon" : true,
+  "energy" : false,
+  "mega" : false,
+  "ex" : false,
+  "trainer" : false,
+  "pokemon" : true,
+  "basicEnergy" : false,
+  "evolution" : false
+}, {
+  "id" : "xy1-43",
+  "name" : "Raichu",
+  "supertype" : "POKEMON",
+  "subtypes" : [ "Stage 1", "Evolves from Pikachu" ],
+  "hp" : 90,
+  "types" : [ "LIGHTNING" ],
+  "weaknessType" : "FIGHTING",
+  "weaknessMultiplier" : 2,
+  "resistanceType" : "METAL",
+  "resistanceValue" : -20,
+  "retreatCost" : [ {
+    "type" : "COLORLESS",
+    "amount" : 1
+  } ],
+  "attacks" : [ {
+    "name" : "Thunderbolt",
+    "cost" : [ {
+      "type" : "LIGHTNING",
+      "amount" : 2
+    } ],
+    "baseDamage" : 60,
+    "text" : "Heavy damage",
+    "effectStrategyId" : "",
+    "conditions" : [ ]
+  } ],
+  "trainerEffectStrategyId" : null,
+  "imageUrl" : "https://images.pokemontcg.io/xy1/43.png",
+  "basicPokemon" : false,
+  "energy" : false,
+  "mega" : false,
+  "ex" : false,
+  "trainer" : false,
+  "pokemon" : true,
+  "basicEnergy" : false,
+  "evolution" : true
+}, {
+  "id" : "xy1-17",
+  "name" : "Charmander",
+  "supertype" : "POKEMON",
+  "subtypes" : [ "Basic" ],
+  "hp" : 50,
+  "types" : [ "FIRE" ],
+  "weaknessType" : "WATER",
+  "weaknessMultiplier" : 2,
+  "resistanceType" : null,
+  "resistanceValue" : 0,
+  "retreatCost" : [ {
+    "type" : "COLORLESS",
+    "amount" : 1
+  } ],
+  "attacks" : [ {
+    "name" : "Ember",
+    "cost" : [ {
+      "type" : "FIRE",
+      "amount" : 1
+    } ],
+    "baseDamage" : 30,
+    "text" : "Lanza moneda",
+    "effectStrategyId" : "FLIP_COIN_FAIL",
+    "conditions" : [ ]
+  } ],
+  "trainerEffectStrategyId" : null,
+  "imageUrl" : "https://images.pokemontcg.io/xy1/17.png",
+  "basicPokemon" : true,
+  "energy" : false,
+  "mega" : false,
+  "ex" : false,
+  "trainer" : false,
+  "pokemon" : true,
+  "basicEnergy" : false,
+  "evolution" : false
+}, {
+  "id" : "xy1-121",
+  "name" : "Potion",
+  "supertype" : "TRAINER",
+  "subtypes" : [ "Item" ],
+  "hp" : 0,
+  "types" : [ ],
+  "weaknessType" : null,
+  "weaknessMultiplier" : 0,
+  "resistanceType" : null,
+  "resistanceValue" : 0,
+  "retreatCost" : [ ],
+  "attacks" : [ ],
+  "trainerEffectStrategyId" : "POTION",
+  "imageUrl" : "https://images.pokemontcg.io/xy1/121.png",
+  "basicPokemon" : false,
+  "energy" : false,
+  "mega" : false,
+  "ex" : false,
+  "trainer" : true,
+  "pokemon" : false,
+  "basicEnergy" : false,
+  "evolution" : false
+}, {
+  "id" : "xy1-123",
+  "name" : "Professor's Letter",
+  "supertype" : "TRAINER",
+  "subtypes" : [ "Item" ],
+  "hp" : 0,
+  "types" : [ ],
+  "weaknessType" : null,
+  "weaknessMultiplier" : 0,
+  "resistanceType" : null,
+  "resistanceValue" : 0,
+  "retreatCost" : [ ],
+  "attacks" : [ ],
+  "trainerEffectStrategyId" : "PROFESSOR_LETTER",
+  "imageUrl" : "https://images.pokemontcg.io/xy1/123.png",
+  "basicPokemon" : false,
+  "energy" : false,
+  "mega" : false,
+  "ex" : false,
+  "trainer" : true,
+  "pokemon" : false,
+  "basicEnergy" : false,
+  "evolution" : false
+}, {
+  "id" : "xy1-132",
+  "name" : "Grass Energy",
+  "supertype" : "ENERGY",
+  "subtypes" : [ "Basic" ],
+  "hp" : 0,
+  "types" : [ "GRASS" ],
+  "weaknessType" : null,
+  "weaknessMultiplier" : 0,
+  "resistanceType" : null,
+  "resistanceValue" : 0,
+  "retreatCost" : [ ],
+  "attacks" : [ ],
+  "trainerEffectStrategyId" : null,
+  "imageUrl" : "https://images.pokemontcg.io/xy1/132.png",
+  "basicPokemon" : false,
+  "energy" : true,
+  "mega" : false,
+  "ex" : false,
+  "trainer" : false,
+  "pokemon" : false,
+  "basicEnergy" : true,
+  "evolution" : false
+}, {
+  "id" : "xy1-133",
+  "name" : "Fire Energy",
+  "supertype" : "ENERGY",
+  "subtypes" : [ "Basic" ],
+  "hp" : 0,
+  "types" : [ "FIRE" ],
+  "weaknessType" : null,
+  "weaknessMultiplier" : 0,
+  "resistanceType" : null,
+  "resistanceValue" : 0,
+  "retreatCost" : [ ],
+  "attacks" : [ ],
+  "trainerEffectStrategyId" : null,
+  "imageUrl" : "https://images.pokemontcg.io/xy1/133.png",
+  "basicPokemon" : false,
+  "energy" : true,
+  "mega" : false,
+  "ex" : false,
+  "trainer" : false,
+  "pokemon" : false,
+  "basicEnergy" : true,
+  "evolution" : false
+}, {
+  "id" : "xy1-134",
+  "name" : "Water Energy",
+  "supertype" : "ENERGY",
+  "subtypes" : [ "Basic" ],
+  "hp" : 0,
+  "types" : [ "WATER" ],
+  "weaknessType" : null,
+  "weaknessMultiplier" : 0,
+  "resistanceType" : null,
+  "resistanceValue" : 0,
+  "retreatCost" : [ ],
+  "attacks" : [ ],
+  "trainerEffectStrategyId" : null,
+  "imageUrl" : "https://images.pokemontcg.io/xy1/134.png",
+  "basicPokemon" : false,
+  "energy" : true,
+  "mega" : false,
+  "ex" : false,
+  "trainer" : false,
+  "pokemon" : false,
+  "basicEnergy" : true,
+  "evolution" : false
+}, {
+  "id" : "xy1-135",
+  "name" : "Lightning Energy",
+  "supertype" : "ENERGY",
+  "subtypes" : [ "Basic" ],
+  "hp" : 0,
+  "types" : [ "LIGHTNING" ],
+  "weaknessType" : null,
+  "weaknessMultiplier" : 0,
+  "resistanceType" : null,
+  "resistanceValue" : 0,
+  "retreatCost" : [ ],
+  "attacks" : [ ],
+  "trainerEffectStrategyId" : null,
+  "imageUrl" : "https://images.pokemontcg.io/xy1/135.png",
+  "basicPokemon" : false,
+  "energy" : true,
+  "mega" : false,
+  "ex" : false,
+  "trainer" : false,
+  "pokemon" : false,
+  "basicEnergy" : true,
+  "evolution" : false
+}, {
+  "id" : "xy1-136",
+  "name" : "Psychic Energy",
+  "supertype" : "ENERGY",
+  "subtypes" : [ "Basic" ],
+  "hp" : 0,
+  "types" : [ "PSYCHIC" ],
+  "weaknessType" : null,
+  "weaknessMultiplier" : 0,
+  "resistanceType" : null,
+  "resistanceValue" : 0,
+  "retreatCost" : [ ],
+  "attacks" : [ ],
+  "trainerEffectStrategyId" : null,
+  "imageUrl" : "https://images.pokemontcg.io/xy1/136.png",
+  "basicPokemon" : false,
+  "energy" : true,
+  "mega" : false,
+  "ex" : false,
+  "trainer" : false,
+  "pokemon" : false,
+  "basicEnergy" : true,
+  "evolution" : false
+}, {
+  "id" : "xy1-137",
+  "name" : "Fighting Energy",
+  "supertype" : "ENERGY",
+  "subtypes" : [ "Basic" ],
+  "hp" : 0,
+  "types" : [ "FIGHTING" ],
+  "weaknessType" : null,
+  "weaknessMultiplier" : 0,
+  "resistanceType" : null,
+  "resistanceValue" : 0,
+  "retreatCost" : [ ],
+  "attacks" : [ ],
+  "trainerEffectStrategyId" : null,
+  "imageUrl" : "https://images.pokemontcg.io/xy1/137.png",
+  "basicPokemon" : false,
+  "energy" : true,
+  "mega" : false,
+  "ex" : false,
+  "trainer" : false,
+  "pokemon" : false,
+  "basicEnergy" : true,
+  "evolution" : false
+}, {
+  "id" : "xy1-138",
+  "name" : "Darkness Energy",
+  "supertype" : "ENERGY",
+  "subtypes" : [ "Basic" ],
+  "hp" : 0,
+  "types" : [ "DARKNESS" ],
+  "weaknessType" : null,
+  "weaknessMultiplier" : 0,
+  "resistanceType" : null,
+  "resistanceValue" : 0,
+  "retreatCost" : [ ],
+  "attacks" : [ ],
+  "trainerEffectStrategyId" : null,
+  "imageUrl" : "https://images.pokemontcg.io/xy1/138.png",
+  "basicPokemon" : false,
+  "energy" : true,
+  "mega" : false,
+  "ex" : false,
+  "trainer" : false,
+  "pokemon" : false,
+  "basicEnergy" : true,
+  "evolution" : false
+}, {
+  "id" : "xy1-139",
+  "name" : "Metal Energy",
+  "supertype" : "ENERGY",
+  "subtypes" : [ "Basic" ],
+  "hp" : 0,
+  "types" : [ "METAL" ],
+  "weaknessType" : null,
+  "weaknessMultiplier" : 0,
+  "resistanceType" : null,
+  "resistanceValue" : 0,
+  "retreatCost" : [ ],
+  "attacks" : [ ],
+  "trainerEffectStrategyId" : null,
+  "imageUrl" : "https://images.pokemontcg.io/xy1/139.png",
+  "basicPokemon" : false,
+  "energy" : true,
+  "mega" : false,
+  "ex" : false,
+  "trainer" : false,
+  "pokemon" : false,
+  "basicEnergy" : true,
+  "evolution" : false
+}, {
+  "id" : "xy1-140",
+  "name" : "Fairy Energy",
+  "supertype" : "ENERGY",
+  "subtypes" : [ "Basic" ],
+  "hp" : 0,
+  "types" : [ "FAIRY" ],
+  "weaknessType" : null,
+  "weaknessMultiplier" : 0,
+  "resistanceType" : null,
+  "resistanceValue" : 0,
+  "retreatCost" : [ ],
+  "attacks" : [ ],
+  "trainerEffectStrategyId" : null,
+  "imageUrl" : "https://images.pokemontcg.io/xy1/140.png",
+  "basicPokemon" : false,
+  "energy" : true,
+  "mega" : false,
+  "ex" : false,
+  "trainer" : false,
+  "pokemon" : false,
+  "basicEnergy" : true,
+  "evolution" : false
+} ]
+SUCCESS JSON!
+]]></system-out>
+  </testcase>
+</testsuite>

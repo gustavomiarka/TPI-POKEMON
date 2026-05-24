@@ -1,0 +1,229 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GameController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">pokemon-tcg-backend</a> &gt; <a href="index.source.html" class="el_package">com.team.pokemontcg.controller</a> &gt; <span class="el_source">GameController.java</span></div><h1>GameController.java</h1><pre class="source lang-java linenums">package com.team.pokemontcg.controller;
+
+import com.team.pokemontcg.dto.GameActionRequest;
+import com.team.pokemontcg.dto.GameStateSnapshot;
+import com.team.pokemontcg.engine.exception.InvalidMoveException;
+import com.team.pokemontcg.engine.model.BoardState;
+import com.team.pokemontcg.service.GameRoomManager;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.messaging.handler.annotation.DestinationVariable;
+import org.springframework.messaging.handler.annotation.MessageMapping;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+/**
+ * Controller exposing endpoints for match creation, snapshot retrieval, and the online multiplayer lobby.
+ * Fully developed and documented in English as per rules.
+ */
+@RestController
+@RequestMapping(&quot;/api/games&quot;)
+public class GameController {
+
+<span class="fc" id="L30">    private static final Logger log = LoggerFactory.getLogger(GameController.class);</span>
+    private final GameRoomManager gameRoomManager;
+    private final SimpMessagingTemplate messagingTemplate;
+
+    /**
+     * Constructs a new GameController with the required GameRoomManager and SimpMessagingTemplate.
+     *
+     * @param gameRoomManager the room manager handling matchmaking, bot sessions, and active boards
+     * @param messagingTemplate the Spring Messaging template to dispatch game states and errors to players via WebSockets
+     */
+<span class="fc" id="L40">    public GameController(GameRoomManager gameRoomManager, SimpMessagingTemplate messagingTemplate) {</span>
+<span class="fc" id="L41">        this.gameRoomManager = gameRoomManager;</span>
+<span class="fc" id="L42">        this.messagingTemplate = messagingTemplate;</span>
+<span class="fc" id="L43">    }</span>
+
+    /**
+     * POST endpoint to immediately initialize and launch a local multiplayer game room with two players.
+     *
+     * @param p1Id player 1 unique ID
+     * @param p1Name player 1 username
+     * @param p1DeckId player 1 active deck ID
+     * @param p2Id player 2 unique ID
+     * @param p2Name player 2 username
+     * @param p2DeckId player 2 active deck ID
+     * @return a ResponseEntity containing the created game ID or an error message if matchmaking initialization fails
+     */
+    @PostMapping(&quot;/create&quot;)
+    public ResponseEntity&lt;Map&lt;String, String&gt;&gt; createMatch(
+            @RequestParam String p1Id, @RequestParam String p1Name, @RequestParam String p1DeckId,
+            @RequestParam String p2Id, @RequestParam String p2Name, @RequestParam String p2DeckId) {
+        
+        try {
+<span class="fc" id="L62">            BoardState board = gameRoomManager.createMatch(p1Id, p1Name, p1DeckId, p2Id, p2Name, p2DeckId);</span>
+<span class="fc" id="L63">            Map&lt;String, String&gt; body = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L64">            body.put(&quot;gameId&quot;, board.getGameId());</span>
+<span class="fc" id="L65">            return ResponseEntity.status(HttpStatus.CREATED).body(body);</span>
+<span class="fc" id="L66">        } catch (Exception e) {</span>
+<span class="fc" id="L67">            log.error(&quot;Error al crear partida&quot;, e);</span>
+<span class="fc" id="L68">            Map&lt;String, String&gt; body = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L69">            body.put(&quot;error&quot;, e.getMessage());</span>
+<span class="fc" id="L70">            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);</span>
+        }
+    }
+
+    /**
+     * POST endpoint to create a waiting multiplayer lobby room.
+     *
+     * @param hostId the unique user ID of the host player
+     * @param hostName the username of the host player
+     * @param hostDeckId the active deck ID chosen by the host player
+     * @return a ResponseEntity containing the created game ID representing the lobby room
+     */
+    @PostMapping(&quot;/lobby/create&quot;)
+    public ResponseEntity&lt;Map&lt;String, String&gt;&gt; createWaitingRoom(
+            @RequestParam String hostId, @RequestParam String hostName, @RequestParam String hostDeckId) {
+        try {
+<span class="fc" id="L86">            BoardState board = gameRoomManager.createWaitingRoom(hostId, hostName, hostDeckId);</span>
+<span class="fc" id="L87">            Map&lt;String, String&gt; body = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L88">            body.put(&quot;gameId&quot;, board.getGameId());</span>
+<span class="fc" id="L89">            return ResponseEntity.status(HttpStatus.CREATED).body(body);</span>
+<span class="fc" id="L90">        } catch (Exception e) {</span>
+<span class="fc" id="L91">            log.error(&quot;Error creating waiting room in lobby&quot;, e);</span>
+<span class="fc" id="L92">            Map&lt;String, String&gt; body = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L93">            body.put(&quot;error&quot;, e.getMessage());</span>
+<span class="fc" id="L94">            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);</span>
+        }
+    }
+
+    /**
+     * GET endpoint to list all available rooms waiting for a guest rival.
+     *
+     * @return a ResponseEntity containing a list of waiting lobby rooms with game ID, host ID, and host name
+     */
+    @GetMapping(&quot;/lobby/rooms&quot;)
+    public ResponseEntity&lt;List&lt;Map&lt;String, String&gt;&gt;&gt; listWaitingRooms() {
+        try {
+<span class="fc" id="L106">            List&lt;BoardState&gt; rooms = gameRoomManager.getWaitingRooms();</span>
+<span class="fc" id="L107">            List&lt;Map&lt;String, String&gt;&gt; result = rooms.stream().map(board -&gt; {</span>
+<span class="fc" id="L108">                Map&lt;String, String&gt; room = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L109">                room.put(&quot;gameId&quot;, board.getGameId());</span>
+<span class="fc" id="L110">                room.put(&quot;hostId&quot;, board.getPlayer1().getPlayerId());</span>
+<span class="fc" id="L111">                room.put(&quot;hostName&quot;, board.getPlayer1().getUsername());</span>
+<span class="fc" id="L112">                return room;</span>
+<span class="fc" id="L113">            }).collect(Collectors.toList());</span>
+<span class="fc" id="L114">            return ResponseEntity.ok(result);</span>
+<span class="fc" id="L115">        } catch (Exception e) {</span>
+<span class="fc" id="L116">            log.error(&quot;Error listing waiting rooms&quot;, e);</span>
+<span class="fc" id="L117">            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();</span>
+        }
+    }
+
+    /**
+     * POST endpoint for a player to join an existing waiting room.
+     *
+     * @param gameId the lobby room game identifier to join
+     * @param guestId the unique user ID of the joining guest player
+     * @param guestName the username of the guest player
+     * @param guestDeckId the active deck ID chosen by the guest player
+     * @return a ResponseEntity containing the game ID on success
+     */
+    @PostMapping(&quot;/lobby/join&quot;)
+    public ResponseEntity&lt;Map&lt;String, String&gt;&gt; joinRoom(
+            @RequestParam String gameId, @RequestParam String guestId, 
+            @RequestParam String guestName, @RequestParam String guestDeckId) {
+        try {
+<span class="fc" id="L135">            BoardState board = gameRoomManager.joinRoom(gameId, guestId, guestName, guestDeckId);</span>
+<span class="fc" id="L136">            Map&lt;String, String&gt; body = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L137">            body.put(&quot;gameId&quot;, board.getGameId());</span>
+<span class="fc" id="L138">            return ResponseEntity.ok(body);</span>
+<span class="fc" id="L139">        } catch (Exception e) {</span>
+<span class="fc" id="L140">            log.error(&quot;Error joining room in lobby&quot;, e);</span>
+<span class="fc" id="L141">            Map&lt;String, String&gt; body = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L142">            body.put(&quot;error&quot;, e.getMessage());</span>
+<span class="fc" id="L143">            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);</span>
+        }
+    }
+
+    /**
+     * POST endpoint to launch a singleplayer match against the AI Bot.
+     *
+     * @param playerId the human player's unique identifier
+     * @param playerName the human player's username
+     * @param playerDeckId the human player's chosen deck ID
+     * @param difficulty the AI Bot difficulty (e.g. &quot;easy&quot;, &quot;normal&quot;, &quot;hard&quot;)
+     * @return a ResponseEntity containing the newly created singleplayer game room ID
+     */
+    @PostMapping(&quot;/lobby/bot&quot;)
+    public ResponseEntity&lt;Map&lt;String, String&gt;&gt; startBotGame(
+            @RequestParam String playerId, @RequestParam String playerName, 
+            @RequestParam String playerDeckId, @RequestParam String difficulty) {
+        try {
+<span class="fc" id="L161">            BoardState board = gameRoomManager.createBotGame(playerId, playerName, playerDeckId, difficulty);</span>
+<span class="fc" id="L162">            Map&lt;String, String&gt; body = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L163">            body.put(&quot;gameId&quot;, board.getGameId());</span>
+<span class="fc" id="L164">            return ResponseEntity.status(HttpStatus.CREATED).body(body);</span>
+<span class="fc" id="L165">        } catch (Exception e) {</span>
+<span class="fc" id="L166">            log.error(&quot;Error starting bot training game&quot;, e);</span>
+<span class="fc" id="L167">            Map&lt;String, String&gt; body = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L168">            body.put(&quot;error&quot;, e.getMessage());</span>
+<span class="fc" id="L169">            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);</span>
+        }
+    }
+
+    /**
+     * GET endpoint to fetch a filtered view snapshot of the match state tailored to a specific player's perspective.
+     * Hides the rival's hand and unrevealed prize/deck cards to prevent cheating.
+     *
+     * @param gameId the unique ID of the match session
+     * @param playerId the perspective player's ID requesting the snapshot
+     * @return a ResponseEntity containing the game state snapshot, or 404 Not Found if match doesn't exist
+     */
+    @GetMapping(&quot;/{gameId}/snapshot/{playerId}&quot;)
+    public ResponseEntity&lt;GameStateSnapshot&gt; getSnapshot(@PathVariable String gameId, @PathVariable String playerId) {
+        try {
+<span class="fc" id="L184">            BoardState board = gameRoomManager.getGame(gameId);</span>
+<span class="fc" id="L185">            GameStateSnapshot snapshot = GameStateSnapshot.create(board, playerId);</span>
+<span class="fc" id="L186">            return ResponseEntity.ok(snapshot);</span>
+<span class="fc" id="L187">        } catch (Exception e) {</span>
+<span class="fc" id="L188">            return ResponseEntity.notFound().build();</span>
+        }
+    }
+
+    /**
+     * WebSocket STOMP message handler to dispatch player game actions.
+     * Automatically captures invalid move exceptions and sends descriptive feedback back to the specific player queue.
+     *
+     * @param gameId the active game session ID
+     * @param request the action request payload containing action type, player ID, and parameters
+     */
+    @MessageMapping(&quot;/game/{gameId}/action&quot;)
+    public void receiveAction(@DestinationVariable String gameId, GameActionRequest request) {
+        try {
+<span class="fc" id="L202">            gameRoomManager.processAction(gameId, request);</span>
+<span class="fc" id="L203">        } catch (InvalidMoveException e) {</span>
+<span class="fc" id="L204">            log.warn(&quot;Movimiento inválido de WebSocket: {}&quot;, e.getMessage());</span>
+<span class="fc" id="L205">            Map&lt;String, String&gt; errorPayload = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L206">            errorPayload.put(&quot;error&quot;, e.getMessage());</span>
+<span class="fc" id="L207">            messagingTemplate.convertAndSend(&quot;/topic/game/&quot; + gameId + &quot;/player/&quot; + request.playerId() + &quot;/errors&quot;, errorPayload);</span>
+<span class="fc" id="L208">        } catch (Exception e) {</span>
+<span class="fc" id="L209">            log.error(&quot;Error general procesando acción de WebSocket&quot;, e);</span>
+<span class="fc" id="L210">            Map&lt;String, String&gt; errorPayload = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L211">            errorPayload.put(&quot;error&quot;, &quot;Error inesperado del servidor: &quot; + e.getMessage());</span>
+<span class="fc" id="L212">            messagingTemplate.convertAndSend(&quot;/topic/game/&quot; + gameId + &quot;/player/&quot; + request.playerId() + &quot;/errors&quot;, errorPayload);</span>
+<span class="fc" id="L213">        }</span>
+<span class="fc" id="L214">    }</span>
+
+    /**
+     * WebSocket STOMP message handler to transmit multiplayer live chat messages within a game room.
+     * Broadcasts the incoming ChatMessage payload to all players listening in the room.
+     *
+     * @param gameId the active game session ID
+     * @param message the chat message payload
+     */
+    @MessageMapping(&quot;/game/{gameId}/chat&quot;)
+    public void receiveChat(@DestinationVariable String gameId, com.team.pokemontcg.dto.ChatMessage message) {
+<span class="fc" id="L225">        log.info(&quot;WebSocket chat recibido en la sala {}: [{}]: {}&quot;, gameId, message.sender(), message.message());</span>
+<span class="fc" id="L226">        messagingTemplate.convertAndSend(&quot;/topic/game/&quot; + gameId + &quot;/chat&quot;, message);</span>
+<span class="fc" id="L227">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

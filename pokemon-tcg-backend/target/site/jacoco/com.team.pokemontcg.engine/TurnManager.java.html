@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TurnManager.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">pokemon-tcg-backend</a> &gt; <a href="index.source.html" class="el_package">com.team.pokemontcg.engine</a> &gt; <span class="el_source">TurnManager.java</span></div><h1>TurnManager.java</h1><pre class="source lang-java linenums">package com.team.pokemontcg.engine;
+
+import com.team.pokemontcg.engine.exception.InvalidMoveException;
+import com.team.pokemontcg.engine.model.BoardState;
+import com.team.pokemontcg.engine.model.CardInstance;
+import com.team.pokemontcg.engine.model.PlayerState;
+import com.team.pokemontcg.engine.model.TurnPhase;
+
+public class TurnManager {
+
+    private final StatusEffectManager statusEffectManager;
+    private final VictoryConditionChecker victoryChecker;
+
+<span class="fc" id="L14">    public TurnManager(StatusEffectManager statusEffectManager, VictoryConditionChecker victoryChecker) {</span>
+<span class="fc" id="L15">        this.statusEffectManager = statusEffectManager;</span>
+<span class="fc" id="L16">        this.victoryChecker = victoryChecker;</span>
+<span class="fc" id="L17">    }</span>
+
+    public void startTurn(BoardState board, String playerId) {
+<span class="pc bpc" id="L20" title="1 of 2 branches missed.">        if (!board.getCurrentTurnOwnerId().equals(playerId)) {</span>
+<span class="nc" id="L21">            throw new InvalidMoveException(&quot;No es tu turno para empezar&quot;);</span>
+        }
+        
+<span class="fc" id="L24">        PlayerState activePlayer = board.getPlayerState(playerId);</span>
+<span class="fc" id="L25">        activePlayer.resetTurnFlags();</span>
+
+<span class="fc" id="L27">        board.addLog(&quot;----------------------------------------&quot;);</span>
+<span class="fc" id="L28">        board.addLog(&quot;Comienza el Turno &quot; + board.getTurnNumber() + &quot; de &quot; + activePlayer.getUsername() + &quot;.&quot;);</span>
+
+        // 1. Draw Phase
+<span class="fc" id="L31">        board.setPhase(TurnPhase.DRAW);</span>
+<span class="fc" id="L32">        executeDrawPhase(board, activePlayer);</span>
+<span class="fc" id="L33">    }</span>
+
+    private void executeDrawPhase(BoardState board, PlayerState player) {
+        // First player does not draw on their very first turn (Turn 1, Player 1)
+<span class="pc bpc" id="L37" title="1 of 4 branches missed.">        if (board.getTurnNumber() == 1 &amp;&amp; board.getPlayer1() == player) {</span>
+<span class="fc" id="L38">            board.addLog(player.getUsername() + &quot; no roba carta al inicio de su primer turno (Regla de Turno 1).&quot;);</span>
+<span class="fc" id="L39">            board.setPhase(TurnPhase.MAIN);</span>
+<span class="fc" id="L40">            return;</span>
+        }
+
+        // Draw mandatory card
+<span class="fc" id="L44">        CardInstance card = player.drawCard();</span>
+<span class="fc bfc" id="L45" title="All 2 branches covered.">        if (card == null) {</span>
+<span class="fc" id="L46">            board.addLog(&quot;¡&quot; + player.getUsername() + &quot; no puede robar una carta al comenzar su turno porque su mazo está vacío!&quot;);</span>
+            // Defeat by empty deck
+<span class="fc" id="L48">            victoryChecker.declareLossByEmptyDeck(board, player.getPlayerId());</span>
+<span class="fc" id="L49">            return;</span>
+        }
+
+<span class="fc" id="L52">        board.addLog(player.getUsername() + &quot; robó su carta obligatoria al inicio del turno.&quot;);</span>
+
+        // Transition to Main Phase automatically after draw
+<span class="fc" id="L55">        board.setPhase(TurnPhase.MAIN);</span>
+<span class="fc" id="L56">    }</span>
+
+    public void endTurn(BoardState board, String playerId) {
+<span class="pc bpc" id="L59" title="1 of 2 branches missed.">        if (!board.getCurrentTurnOwnerId().equals(playerId)) {</span>
+<span class="nc" id="L60">            throw new InvalidMoveException(&quot;Solo el jugador activo puede terminar el turno&quot;);</span>
+        }
+
+<span class="fc" id="L63">        PlayerState activePlayer = board.getPlayerState(playerId);</span>
+<span class="fc" id="L64">        board.addLog(activePlayer.getUsername() + &quot; terminó su turno.&quot;);</span>
+
+        // Transition to Between Turns
+<span class="fc" id="L67">        board.setPhase(TurnPhase.BETWEEN_TURNS);</span>
+<span class="fc" id="L68">        executeBetweenTurnsPhase(board);</span>
+
+<span class="pc bpc" id="L70" title="1 of 2 branches missed.">        if (board.getWinnerId() != null) {</span>
+<span class="nc" id="L71">            return; // Game has finished</span>
+        }
+
+        // Increment Turn and Swap player
+<span class="fc" id="L75">        board.incrementTurnNumber();</span>
+<span class="fc" id="L76">        String nextPlayerId = board.getOpponentState(playerId).getPlayerId();</span>
+<span class="fc" id="L77">        board.setCurrentTurnOwnerId(nextPlayerId);</span>
+
+        // Start next turn
+<span class="fc" id="L80">        startTurn(board, nextPlayerId);</span>
+<span class="fc" id="L81">    }</span>
+
+    private void executeBetweenTurnsPhase(BoardState board) {
+<span class="fc" id="L84">        board.addLog(&quot;--- Fase de Entre Turnos ---&quot;);</span>
+        // Apply status effects to active Pokémon between turns
+<span class="fc" id="L86">        PlayerState p1 = board.getPlayer1();</span>
+<span class="fc" id="L87">        PlayerState p2 = board.getPlayer2();</span>
+
+<span class="pc bpc" id="L89" title="1 of 2 branches missed.">        if (p1.getActivePokemon() != null) {</span>
+<span class="fc" id="L90">            statusEffectManager.processBetweenTurns(p1.getActivePokemon(), board, p1.getUsername());</span>
+        }
+<span class="pc bpc" id="L92" title="1 of 2 branches missed.">        if (p2.getActivePokemon() != null) {</span>
+<span class="fc" id="L93">            statusEffectManager.processBetweenTurns(p2.getActivePokemon(), board, p2.getUsername());</span>
+        }
+
+        // Verify knockouts and victory conditions
+<span class="fc" id="L97">        victoryChecker.checkBoardKnockouts(board);</span>
+<span class="fc" id="L98">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

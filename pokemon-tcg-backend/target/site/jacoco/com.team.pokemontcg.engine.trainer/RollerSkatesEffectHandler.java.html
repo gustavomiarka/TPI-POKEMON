@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RollerSkatesEffectHandler.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">pokemon-tcg-backend</a> &gt; <a href="index.source.html" class="el_package">com.team.pokemontcg.engine.trainer</a> &gt; <span class="el_source">RollerSkatesEffectHandler.java</span></div><h1>RollerSkatesEffectHandler.java</h1><pre class="source lang-java linenums">package com.team.pokemontcg.engine.trainer;
+
+import com.team.pokemontcg.engine.model.BoardState;
+import com.team.pokemontcg.engine.model.PlayerState;
+import com.team.pokemontcg.engine.CoinService;
+import org.springframework.stereotype.Component;
+
+import java.util.Optional;
+
+/**
+ * Roller Skates Effect Handler
+ * Flip a coin. If heads, draw 3 cards.
+ */
+@Component
+public class RollerSkatesEffectHandler implements TrainerEffectHandler {
+
+    public static final String STRATEGY_ID = &quot;ROLLER_SKATES&quot;;
+    private final CoinService coinService;
+
+<span class="fc" id="L20">    public RollerSkatesEffectHandler(CoinService coinService) {</span>
+<span class="fc" id="L21">        this.coinService = coinService;</span>
+<span class="fc" id="L22">    }</span>
+
+    @Override
+    public String getStrategyId() {
+<span class="fc" id="L26">        return STRATEGY_ID;</span>
+    }
+
+    @Override
+    public boolean canApply(PlayerState playerState) {
+<span class="nc bnc" id="L31" title="All 2 branches missed.">        return !playerState.getDeck().isEmpty();</span>
+    }
+
+    @Override
+    public PlayerState apply(BoardState boardState, PlayerState playerState, Optional&lt;String&gt; targetPokemonId) {
+<span class="nc" id="L36">        boolean heads = coinService.flip();</span>
+<span class="nc" id="L37">        com.team.pokemontcg.dto.CoinFlipResult flipResult = new com.team.pokemontcg.dto.CoinFlipResult(</span>
+<span class="nc" id="L38">            playerState.getPlayerId(),</span>
+            &quot;TRAINER_EFFECT&quot;,
+            heads,
+<span class="nc" id="L41">            System.currentTimeMillis()</span>
+        );
+<span class="nc" id="L43">        boardState.setLastCoinFlip(flipResult);</span>
+
+<span class="nc bnc" id="L45" title="All 2 branches missed.">        if (heads) {</span>
+<span class="nc" id="L46">            playerState.drawMultipleCards(3);</span>
+<span class="nc" id="L47">            boardState.addLog(playerState.getUsername() + &quot; flipped heads and drew 3 cards.&quot;);</span>
+        } else {
+<span class="nc" id="L49">            boardState.addLog(playerState.getUsername() + &quot; flipped tails.&quot;);</span>
+        }
+<span class="nc" id="L51">        return playerState;</span>
+    }
+
+    @Override
+    public String getEffectDescription() {
+<span class="nc" id="L56">        return &quot;Flip a coin. If heads, draw 3 cards.&quot;;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

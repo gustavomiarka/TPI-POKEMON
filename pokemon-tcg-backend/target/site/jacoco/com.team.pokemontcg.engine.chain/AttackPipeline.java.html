@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AttackPipeline.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">pokemon-tcg-backend</a> &gt; <a href="index.source.html" class="el_package">com.team.pokemontcg.engine.chain</a> &gt; <span class="el_source">AttackPipeline.java</span></div><h1>AttackPipeline.java</h1><pre class="source lang-java linenums">package com.team.pokemontcg.engine.chain;
+
+import com.team.pokemontcg.dto.CoinFlipResult;
+import com.team.pokemontcg.engine.CoinService;
+import com.team.pokemontcg.engine.DamageCalculator;
+import com.team.pokemontcg.engine.model.CardInstance;
+import com.team.pokemontcg.engine.model.StatusEffect;
+
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class AttackPipeline {
+
+<span class="fc" id="L15">    private final List&lt;AttackStep&gt; steps = new ArrayList&lt;&gt;();</span>
+    private final CoinService coinService;
+    private final DamageCalculator damageCalculator;
+
+<span class="fc" id="L19">    public AttackPipeline(CoinService coinService, DamageCalculator damageCalculator) {</span>
+<span class="fc" id="L20">        this.coinService = coinService;</span>
+<span class="fc" id="L21">        this.damageCalculator = damageCalculator;</span>
+<span class="fc" id="L22">        initializeSteps();</span>
+<span class="fc" id="L23">    }</span>
+
+    private void initializeSteps() {
+        // Step 1: EnergyRequirementStep
+<span class="fc" id="L27">        steps.add((context, chain) -&gt; {</span>
+<span class="fc" id="L28">            context.addLog(&quot;Paso 1: Validación de requisitos de energía.&quot;);</span>
+            // Re-verification of energy requirement is already handled by RuleValidator, but logged here.
+<span class="fc" id="L30">            chain.next(context);</span>
+<span class="fc" id="L31">        });</span>
+
+        // Step 2: ConfusionCheckStep
+<span class="fc" id="L34">        steps.add((context, chain) -&gt; {</span>
+<span class="fc" id="L35">            context.addLog(&quot;Paso 2: Chequeo de confusión.&quot;);</span>
+<span class="fc" id="L36">            CardInstance attacker = context.getAttacker();</span>
+<span class="pc bpc" id="L37" title="1 of 2 branches missed.">            if (attacker.hasStatus(StatusEffect.CONFUSION)) {</span>
+<span class="nc" id="L38">                context.addLog(&quot;El Pokémon atacante está confundido. Lanzando moneda...&quot;);</span>
+<span class="nc" id="L39">                boolean coinFlip = coinService.flip();</span>
+<span class="nc bnc" id="L40" title="All 2 branches missed.">                if (context.getBoard() != null) {</span>
+<span class="nc" id="L41">                    context.getBoard().setLastCoinFlip(new CoinFlipResult(</span>
+<span class="nc" id="L42">                        context.getAttackerPlayerId(), &quot;CONFUSION_CHECK&quot;, coinFlip, System.currentTimeMillis()</span>
+                    ));
+                }
+<span class="nc bnc" id="L45" title="All 2 branches missed.">                if (!coinFlip) { // Cruz (tails) -&gt; attack fails and attacker takes 3 counters</span>
+<span class="nc" id="L46">                    context.addLog(&quot;Cruz! El ataque falla y el atacante recibe 3 contadores de daño.&quot;);</span>
+<span class="nc" id="L47">                    attacker.addDamageCounters(3);</span>
+<span class="nc" id="L48">                    context.setCanceled(true);</span>
+<span class="nc" id="L49">                    return; // Terminates the attack chain immediately</span>
+                } else {
+<span class="nc" id="L51">                    context.addLog(&quot;Cara! El Pokémon supera la confusión y ataca.&quot;);</span>
+                }
+            }
+<span class="fc" id="L54">            chain.next(context);</span>
+<span class="fc" id="L55">        });</span>
+
+        // Step 3: TargetSelectionStep
+<span class="fc" id="L58">        steps.add((context, chain) -&gt; {</span>
+<span class="fc" id="L59">            context.addLog(&quot;Paso 3: Selección de objetivos.&quot;);</span>
+            // By default, the target is the active opponent Pokemon, which is already set in context.
+<span class="fc" id="L61">            chain.next(context);</span>
+<span class="fc" id="L62">        });</span>
+
+        // Step 4: PreRequisitesStep
+<span class="fc" id="L65">        steps.add((context, chain) -&gt; {</span>
+<span class="fc" id="L66">            context.addLog(&quot;Paso 4: Ejecución de requisitos previos.&quot;);</span>
+            // Handle standard prerequisites from specific attacks if applicable (e.g. flipping coins to proceed)
+<span class="fc" id="L68">            String effectId = context.getAttack().effectStrategyId();</span>
+            
+            // Example: flip coin prerequisite for double damage or attack check
+<span class="fc bfc" id="L71" title="All 2 branches covered.">            if (&quot;FLIP_COIN_FAIL&quot;.equalsIgnoreCase(effectId)) {</span>
+<span class="fc" id="L72">                context.addLog(&quot;El ataque exige lanzar moneda. Lanzando...&quot;);</span>
+<span class="fc" id="L73">                boolean coinFlip = coinService.flip();</span>
+<span class="pc bpc" id="L74" title="1 of 2 branches missed.">                if (context.getBoard() != null) {</span>
+<span class="fc" id="L75">                    context.getBoard().setLastCoinFlip(new CoinFlipResult(</span>
+<span class="fc" id="L76">                        context.getAttackerPlayerId(), &quot;ATTACK_EFFECT&quot;, coinFlip, System.currentTimeMillis()</span>
+                    ));
+                }
+<span class="pc bpc" id="L79" title="1 of 2 branches missed.">                if (!coinFlip) {</span>
+<span class="nc" id="L80">                    context.addLog(&quot;Cruz! El ataque no causa daño ni efectos.&quot;);</span>
+<span class="nc" id="L81">                    context.setCalculatedDamage(0);</span>
+<span class="nc" id="L82">                    context.setCanceled(true);</span>
+<span class="nc" id="L83">                    return;</span>
+                } else {
+<span class="fc" id="L85">                    context.addLog(&quot;Cara! El ataque continúa.&quot;);</span>
+                }
+            }
+            
+<span class="fc" id="L89">            chain.next(context);</span>
+<span class="fc" id="L90">        });</span>
+
+
+        // Step 5: PreDamageModifiersStep
+<span class="fc" id="L94">        steps.add((context, chain) -&gt; {</span>
+<span class="fc" id="L95">            context.addLog(&quot;Paso 5: Modificadores previos al daño.&quot;);</span>
+            // Currently handled in the damage calculator formula
+<span class="fc" id="L97">            chain.next(context);</span>
+<span class="fc" id="L98">        });</span>
+
+        // Step 6: DamageCalculationStep
+<span class="fc" id="L101">        steps.add((context, chain) -&gt; {</span>
+<span class="fc" id="L102">            context.addLog(&quot;Paso 6: Cálculo y aplicación del daño.&quot;);</span>
+<span class="pc bpc" id="L103" title="2 of 4 branches missed.">            if (!context.isCanceled() &amp;&amp; context.getBaseDamage() &gt; 0) {</span>
+<span class="fc" id="L104">                int finalDamage = damageCalculator.calculateDamage(</span>
+<span class="fc" id="L105">                    context.getAttacker(),</span>
+<span class="fc" id="L106">                    context.getDefender(),</span>
+<span class="fc" id="L107">                    context.getAttack(),</span>
+<span class="fc" id="L108">                    context.getBoard()</span>
+                );
+<span class="fc" id="L110">                context.setCalculatedDamage(finalDamage);</span>
+                
+                // Place 1 damage counter for every 10 points
+<span class="fc" id="L113">                int countersToAdd = finalDamage / 10;</span>
+<span class="fc" id="L114">                context.getDefender().addDamageCounters(countersToAdd);</span>
+<span class="fc" id="L115">                context.addLog(&quot;El ataque inflige &quot; + finalDamage + &quot; puntos de daño (&quot; + countersToAdd + &quot; contadores) sobre &quot; + context.getDefender().getTemplate().name() + &quot;.&quot;);</span>
+<span class="fc" id="L116">            } else {</span>
+<span class="nc" id="L117">                context.addLog(&quot;No se aplica daño en este ataque.&quot;);</span>
+            }
+<span class="fc" id="L119">            chain.next(context);</span>
+<span class="fc" id="L120">        });</span>
+
+        // Step 7: PostDamageEffectsStep
+<span class="fc" id="L123">        steps.add((context, chain) -&gt; {</span>
+<span class="fc" id="L124">            context.addLog(&quot;Paso 7: Aplicación de efectos posteriores al daño.&quot;);</span>
+<span class="pc bpc" id="L125" title="1 of 2 branches missed.">            if (!context.isCanceled()) {</span>
+<span class="fc" id="L126">                String effectId = context.getAttack().effectStrategyId();</span>
+<span class="fc" id="L127">                CardInstance defender = context.getDefender();</span>
+                
+                // Standard status inflections based on attack effects
+<span class="pc bpc" id="L130" title="1 of 2 branches missed.">                if (&quot;APPLY_POISON&quot;.equalsIgnoreCase(effectId)) {</span>
+<span class="nc" id="L131">                    defender.applyStatus(StatusEffect.POISON);</span>
+<span class="nc" id="L132">                    context.addLog(defender.getTemplate().name() + &quot; ahora está Envenenado.&quot;);</span>
+<span class="pc bpc" id="L133" title="1 of 2 branches missed.">                } else if (&quot;APPLY_PARALYSIS&quot;.equalsIgnoreCase(effectId)) {</span>
+<span class="nc" id="L134">                    defender.applyStatus(StatusEffect.PARALYSIS);</span>
+<span class="nc" id="L135">                    context.addLog(defender.getTemplate().name() + &quot; ahora está Paralizado.&quot;);</span>
+<span class="pc bpc" id="L136" title="1 of 2 branches missed.">                } else if (&quot;APPLY_SLEEP&quot;.equalsIgnoreCase(effectId)) {</span>
+<span class="nc" id="L137">                    defender.applyStatus(StatusEffect.SLEEP);</span>
+<span class="nc" id="L138">                    context.addLog(defender.getTemplate().name() + &quot; ahora está Dormido.&quot;);</span>
+<span class="pc bpc" id="L139" title="1 of 2 branches missed.">                } else if (&quot;APPLY_CONFUSION&quot;.equalsIgnoreCase(effectId)) {</span>
+<span class="nc" id="L140">                    defender.applyStatus(StatusEffect.CONFUSION);</span>
+<span class="nc" id="L141">                    context.addLog(defender.getTemplate().name() + &quot; ahora está Confundido.&quot;);</span>
+                }
+            }
+<span class="fc" id="L144">            chain.next(context);</span>
+<span class="fc" id="L145">        });</span>
+<span class="fc" id="L146">    }</span>
+
+    public void execute(AttackContext context) {
+<span class="fc" id="L149">        new AttackStepChainImpl(0).next(context);</span>
+<span class="fc" id="L150">    }</span>
+
+    private class AttackStepChainImpl implements AttackStepChain {
+        private final int index;
+
+<span class="fc" id="L155">        public AttackStepChainImpl(int index) {</span>
+<span class="fc" id="L156">            this.index = index;</span>
+<span class="fc" id="L157">        }</span>
+
+        @Override
+        public void next(AttackContext context) {
+<span class="pc bpc" id="L161" title="1 of 4 branches missed.">            if (index &lt; steps.size() &amp;&amp; !context.isCanceled()) {</span>
+<span class="fc" id="L162">                AttackStep step = steps.get(index);</span>
+<span class="fc" id="L163">                step.process(context, new AttackStepChainImpl(index + 1));</span>
+            }
+<span class="fc" id="L165">        }</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

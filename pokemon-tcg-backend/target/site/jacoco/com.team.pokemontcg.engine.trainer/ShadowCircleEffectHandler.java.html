@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ShadowCircleEffectHandler.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">pokemon-tcg-backend</a> &gt; <a href="index.source.html" class="el_package">com.team.pokemontcg.engine.trainer</a> &gt; <span class="el_source">ShadowCircleEffectHandler.java</span></div><h1>ShadowCircleEffectHandler.java</h1><pre class="source lang-java linenums">package com.team.pokemontcg.engine.trainer;
+
+import com.team.pokemontcg.engine.model.BoardState;
+import com.team.pokemontcg.engine.model.PlayerState;
+import org.springframework.stereotype.Component;
+
+import java.util.Optional;
+
+/**
+ * Shadow Circle Effect Handler
+ * Each Pokémon that has any Darkness Energy attached to it has no Weakness.
+ * (This handler just acts as a marker. The logic is applied in DamageCalculator).
+ */
+@Component
+<span class="fc" id="L15">public class ShadowCircleEffectHandler implements TrainerEffectHandler {</span>
+
+    public static final String STRATEGY_ID = &quot;SHADOW_CIRCLE&quot;;
+
+    @Override
+    public String getStrategyId() {
+<span class="fc" id="L21">        return STRATEGY_ID;</span>
+    }
+
+    @Override
+    public boolean canApply(PlayerState playerState) {
+<span class="nc" id="L26">        return true;</span>
+    }
+
+    @Override
+    public PlayerState apply(BoardState boardState, PlayerState playerState, Optional&lt;String&gt; targetPokemonId) {
+        // Automatically handled by GameEngineFacade putting it into boardState.setActiveStadium
+<span class="nc" id="L32">        return playerState;</span>
+    }
+
+    @Override
+    public String getEffectDescription() {
+<span class="nc" id="L37">        return &quot;Each Pokémon that has any Darkness Energy attached to it has no Weakness.&quot;;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

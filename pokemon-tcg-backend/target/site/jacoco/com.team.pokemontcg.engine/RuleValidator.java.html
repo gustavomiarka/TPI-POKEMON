@@ -1,0 +1,314 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RuleValidator.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">pokemon-tcg-backend</a> &gt; <a href="index.source.html" class="el_package">com.team.pokemontcg.engine</a> &gt; <span class="el_source">RuleValidator.java</span></div><h1>RuleValidator.java</h1><pre class="source lang-java linenums">package com.team.pokemontcg.engine;
+
+import com.team.pokemontcg.engine.exception.InvalidMoveException;
+import com.team.pokemontcg.engine.model.*;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * RuleValidator is responsible for validating all players' intents and actions
+ * against the official rules of the Pokémon TCG Game.
+ * All validation is executed strictly server-side to prevent client-side exploits.
+ */
+<span class="fc" id="L15">public class RuleValidator {</span>
+
+    /**
+     * Validates if a Basic Pokémon card can be placed onto the bench.
+     *
+     * @param player The player initiating the placement.
+     * @param card   The Pokémon card instance to place.
+     * @throws InvalidMoveException if the card is not in hand, not basic, or the bench is full.
+     */
+    public void validatePlayPokemon(PlayerState player, CardInstance card) {
+<span class="fc bfc" id="L25" title="All 2 branches covered.">        if (!player.getHand().contains(card)) {</span>
+<span class="fc" id="L26">            throw new InvalidMoveException(&quot;La carta no está en tu mano&quot;);</span>
+        }
+<span class="fc bfc" id="L28" title="All 2 branches covered.">        if (!card.getTemplate().isBasicPokemon()) {</span>
+<span class="fc" id="L29">            throw new InvalidMoveException(&quot;Solo puedes jugar Pokémon Básicos en la Banca&quot;);</span>
+        }
+<span class="fc bfc" id="L31" title="All 2 branches covered.">        if (player.getBench().size() &gt;= 5) {</span>
+<span class="fc" id="L32">            throw new InvalidMoveException(&quot;Tu Banca está llena (máximo 5 Pokémon)&quot;);</span>
+        }
+<span class="fc" id="L34">    }</span>
+
+    /**
+     * Validates if a Pokémon in play can be evolved with an evolution card from hand.
+     *
+     * @param player             The player initiating the evolution.
+     * @param basic              The basic or intermediate Pokémon card instance currently in play.
+     * @param evolution          The Stage 1 or Stage 2 evolution card instance from hand.
+     * @param currentTurnNumber  The current turn counter of the game.
+     * @throws InvalidMoveException if evolution is attempted on turn 1, basic isn't in play,
+     *                              evolution card isn't in hand, evolution has an invalid chain,
+     *                              or the target entered play on the current turn.
+     */
+    public void validateEvolvePokemon(PlayerState player, CardInstance basic, CardInstance evolution, int currentTurnNumber) {
+<span class="fc bfc" id="L48" title="All 2 branches covered.">        if (currentTurnNumber == 1) {</span>
+<span class="fc" id="L49">            throw new InvalidMoveException(&quot;No se puede evolucionar en el primer turno de la partida&quot;);</span>
+        }
+<span class="fc bfc" id="L51" title="All 2 branches covered.">        if (!player.getHand().contains(evolution)) {</span>
+<span class="fc" id="L52">            throw new InvalidMoveException(&quot;La carta de evolución no está en tu mano&quot;);</span>
+        }
+<span class="fc bfc" id="L54" title="All 2 branches covered.">        if (!evolution.getTemplate().isEvolution()) {</span>
+<span class="fc" id="L55">            throw new InvalidMoveException(&quot;La carta seleccionada no es una carta de evolución (Fase 1 o Fase 2)&quot;);</span>
+        }
+        
+        // Check if the basic Pokemon is in play
+<span class="fc" id="L59">        boolean inBench = player.getBench().contains(basic);</span>
+<span class="fc bfc" id="L60" title="All 2 branches covered.">        boolean isActive = player.getActivePokemon() == basic;</span>
+<span class="fc bfc" id="L61" title="All 4 branches covered.">        if (!inBench &amp;&amp; !isActive) {</span>
+<span class="fc" id="L62">            throw new InvalidMoveException(&quot;El Pokémon Básico a evolucionar no está en juego&quot;);</span>
+        }
+
+        // Evolution turn restriction: not on the same turn it entered play
+<span class="fc bfc" id="L66" title="All 2 branches covered.">        if (basic.getEnteredPlayTurn() == currentTurnNumber) {</span>
+<span class="fc" id="L67">            throw new InvalidMoveException(&quot;No puedes evolucionar un Pokémon en el mismo turno en el que entró en juego&quot;);</span>
+        }
+
+        // Validate evolution relationship
+<span class="fc" id="L71">        List&lt;String&gt; subtypes = evolution.getTemplate().subtypes();</span>
+<span class="fc" id="L72">        String evolvesFrom = null;</span>
+<span class="fc bfc" id="L73" title="All 2 branches covered.">        for (String subtype : subtypes) {</span>
+<span class="fc bfc" id="L74" title="All 2 branches covered.">            if (subtype.startsWith(&quot;Evolves from &quot;)) {</span>
+<span class="fc" id="L75">                evolvesFrom = subtype.replace(&quot;Evolves from &quot;, &quot;&quot;).trim();</span>
+            }
+<span class="fc" id="L77">        }</span>
+        
+        // If we can't find direct &quot;Evolves from&quot; from pokemontcg.io JSON format, let's look at the basic's name
+<span class="pc bpc" id="L80" title="1 of 4 branches missed.">        if (evolvesFrom != null &amp;&amp; !basic.getTemplate().name().equalsIgnoreCase(evolvesFrom)) {</span>
+<span class="fc" id="L81">            throw new InvalidMoveException(&quot;Este Pokémon no evoluciona en &quot; + evolution.getTemplate().name());</span>
+        }
+
+        // Mega Evolution restriction: must evolve from an EX Pokemon
+<span class="pc bpc" id="L85" title="1 of 4 branches missed.">        if (evolution.getTemplate().isMega() &amp;&amp; !basic.getTemplate().isEx()) {</span>
+<span class="nc" id="L86">            throw new InvalidMoveException(&quot;Un Pokémon Megaevolución solo puede evolucionar de un Pokémon-EX&quot;);</span>
+        }
+<span class="fc" id="L88">    }</span>
+
+    /**
+     * Validates if an Energy card from hand can be attached to a target Pokémon in play.
+     *
+     * @param player The player attempting to attach energy.
+     * @param energy The energy card instance from hand.
+     * @param target The target Pokémon instance in play (active or bench).
+     * @throws InvalidMoveException if the energy is not in hand, the target is not in play,
+     *                              or the player has already attached energy this turn.
+     */
+    public void validateAttachEnergy(PlayerState player, CardInstance energy, CardInstance target) {
+<span class="fc bfc" id="L100" title="All 2 branches covered.">        if (!player.getHand().contains(energy)) {</span>
+<span class="fc" id="L101">            throw new InvalidMoveException(&quot;La energía no está en tu mano&quot;);</span>
+        }
+<span class="fc bfc" id="L103" title="All 2 branches covered.">        if (!energy.getTemplate().isEnergy()) {</span>
+<span class="fc" id="L104">            throw new InvalidMoveException(&quot;La carta seleccionada no es una Energía&quot;);</span>
+        }
+<span class="pc bpc" id="L106" title="1 of 4 branches missed.">        if (player.getActivePokemon() != target &amp;&amp; !player.getBench().contains(target)) {</span>
+<span class="fc" id="L107">            throw new InvalidMoveException(&quot;El Pokémon objetivo no está en juego&quot;);</span>
+        }
+        
+        // Rules say: play max 1 energy per turn (applies to standard attach action)
+<span class="fc bfc" id="L111" title="All 2 branches covered.">        if (player.hasAttachedEnergyThisTurn()) {</span>
+<span class="fc" id="L112">            throw new InvalidMoveException(&quot;Ya has unido una Energía en este turno&quot;);</span>
+        }
+<span class="fc" id="L114">    }</span>
+
+    /**
+     * Validates if a Trainer card (Item, Supporter, or Stadium) can be played from hand.
+     *
+     * @param player  The player attempting to play the Trainer card.
+     * @param trainer The Trainer card instance from hand.
+     * @throws InvalidMoveException if the trainer is not in hand, not a Trainer type, or violates
+     *                              the 1 Supporter or 1 Stadium per turn restriction.
+     */
+    public void validatePlayTrainer(PlayerState player, CardInstance trainer) {
+<span class="fc bfc" id="L125" title="All 2 branches covered.">        if (!player.getHand().contains(trainer)) {</span>
+<span class="fc" id="L126">            throw new InvalidMoveException(&quot;La carta de Entrenador no está en tu mano&quot;);</span>
+        }
+<span class="fc bfc" id="L128" title="All 2 branches covered.">        if (!trainer.getTemplate().isTrainer()) {</span>
+<span class="fc" id="L129">            throw new InvalidMoveException(&quot;La carta seleccionada no es una carta de Entrenador&quot;);</span>
+        }
+
+        // Restricciones de tipo de Entrenador
+<span class="fc" id="L133">        List&lt;String&gt; subtypes = trainer.getTemplate().subtypes();</span>
+<span class="fc bfc" id="L134" title="All 4 branches covered.">        if (subtypes.contains(&quot;Supporter&quot;) &amp;&amp; player.hasPlayedSupporterThisTurn()) {</span>
+<span class="fc" id="L135">            throw new InvalidMoveException(&quot;Solo puedes jugar 1 carta de Partidario por turno&quot;);</span>
+        }
+<span class="pc bpc" id="L137" title="1 of 4 branches missed.">        if (subtypes.contains(&quot;Stadium&quot;) &amp;&amp; player.hasPlayedStadiumThisTurn()) {</span>
+<span class="fc" id="L138">            throw new InvalidMoveException(&quot;Solo puedes jugar 1 carta de Estadio por turno&quot;);</span>
+        }
+<span class="fc" id="L140">    }</span>
+
+    /**
+     * Validates if the active Pokémon can retreat to swap with a target bench Pokémon.
+     *
+     * @param player      The player attempting the retreat.
+     * @param active      The active Pokémon card instance in play.
+     * @param benchTarget The target bench Pokémon card instance.
+     * @throws InvalidMoveException if active or bench target are invalid, retreat was already
+     *                              performed this turn, active is Sleep or Paralyzed, or the active
+     *                              Pokémon has insufficient energy attached to pay the cost.
+     */
+    public void validateRetreat(BoardState board, PlayerState player, CardInstance active, CardInstance benchTarget) {
+<span class="fc bfc" id="L153" title="All 2 branches covered.">        if (player.getActivePokemon() != active) {</span>
+<span class="fc" id="L154">            throw new InvalidMoveException(&quot;El Pokémon a retirar no es tu Pokémon Activo&quot;);</span>
+        }
+<span class="fc bfc" id="L156" title="All 2 branches covered.">        if (!player.getBench().contains(benchTarget)) {</span>
+<span class="fc" id="L157">            throw new InvalidMoveException(&quot;El Pokémon objetivo no está en la Banca&quot;);</span>
+        }
+<span class="fc bfc" id="L159" title="All 2 branches covered.">        if (player.hasRetreatedThisTurn()) {</span>
+<span class="fc" id="L160">            throw new InvalidMoveException(&quot;Ya has retirado a tu Pokémon Activo en este turno&quot;);</span>
+        }
+        
+        // Special conditions check
+<span class="fc bfc" id="L164" title="All 2 branches covered.">        if (active.hasStatus(StatusEffect.SLEEP)) {</span>
+<span class="fc" id="L165">            throw new InvalidMoveException(&quot;Un Pokémon Dormido no puede retirarse&quot;);</span>
+        }
+<span class="fc bfc" id="L167" title="All 2 branches covered.">        if (active.hasStatus(StatusEffect.PARALYSIS)) {</span>
+<span class="fc" id="L168">            throw new InvalidMoveException(&quot;Un Pokémon Paralizado no puede retirarse&quot;);</span>
+        }
+
+        // Check for FAIRY_GARDEN stadium effect
+<span class="pc bpc" id="L172" title="1 of 4 branches missed.">        boolean hasFairyGarden = board != null &amp;&amp; board.getActiveStadium() != null </span>
+<span class="pc bnc" id="L173" title="All 2 branches missed.">                &amp;&amp; &quot;FAIRY_GARDEN&quot;.equals(board.getActiveStadium().getTemplate().trainerEffectStrategyId());</span>
+        
+<span class="fc" id="L175">        boolean hasFairyEnergy = false;</span>
+<span class="pc bpc" id="L176" title="1 of 2 branches missed.">        if (hasFairyGarden) {</span>
+<span class="nc" id="L177">            hasFairyEnergy = active.getAttachedEnergies().stream()</span>
+<span class="nc bnc" id="L178" title="All 4 branches missed.">                .anyMatch(energy -&gt; energy.getTemplate().types() != null &amp;&amp; energy.getTemplate().types().contains(EnergyType.FAIRY) ||</span>
+<span class="nc bnc" id="L179" title="All 4 branches missed.">                                    (energy.getTemplate().name() != null &amp;&amp; energy.getTemplate().name().toUpperCase().contains(&quot;FAIRY&quot;)));</span>
+        }
+
+        // Retreat cost check
+<span class="fc" id="L183">        List&lt;EnergyCost&gt; cost = active.getTemplate().retreatCost();</span>
+<span class="pc bpc" id="L184" title="3 of 6 branches missed.">        if (cost != null &amp;&amp; !cost.isEmpty() &amp;&amp; !hasFairyEnergy) {</span>
+            // Count total attached energy amount vs cost
+<span class="fc" id="L186">            int totalAttached = active.getAttachedEnergies().size();</span>
+<span class="fc" id="L187">            int requiredAmount = cost.stream().mapToInt(EnergyCost::amount).sum();</span>
+<span class="fc bfc" id="L188" title="All 2 branches covered.">            if (totalAttached &lt; requiredAmount) {</span>
+<span class="fc" id="L189">                throw new InvalidMoveException(&quot;No tienes suficiente Energía unida para pagar el costo de retirada de &quot; + requiredAmount);</span>
+            }
+        }
+<span class="fc" id="L192">    }</span>
+
+    /**
+     * Validates if a player's active Pokémon can initiate a specific attack.
+     *
+     * @param board      The global state of the game board.
+     * @param playerId   The identifier of the player attempting the attack.
+     * @param attackName The name of the attack announced.
+     * @throws InvalidMoveException if the player or active are invalid, it's not the player's turn,
+     *                              phase is not MAIN, player starts first and attempts to attack on turn 1,
+     *                              the attack doesn't exist, or energy costs are not satisfied.
+     */
+    public void validateAttack(BoardState board, String playerId, String attackName) {
+<span class="fc" id="L205">        PlayerState player = board.getPlayerState(playerId);</span>
+<span class="fc bfc" id="L206" title="All 2 branches covered.">        if (player == null) {</span>
+<span class="fc" id="L207">            throw new InvalidMoveException(&quot;El jugador no pertenece a esta partida&quot;);</span>
+        }
+<span class="fc bfc" id="L209" title="All 2 branches covered.">        if (!board.getCurrentTurnOwnerId().equals(playerId)) {</span>
+<span class="fc" id="L210">            throw new InvalidMoveException(&quot;No es tu turno&quot;);</span>
+        }
+<span class="fc bfc" id="L212" title="All 2 branches covered.">        if (board.getPhase() != TurnPhase.MAIN) {</span>
+<span class="fc" id="L213">            throw new InvalidMoveException(&quot;Solo puedes atacar en la fase MAIN&quot;);</span>
+        }
+<span class="pc bpc" id="L215" title="1 of 4 branches missed.">        if (board.getTurnNumber() == 1 &amp;&amp; board.getPlayer1().getPlayerId().equals(playerId)) {</span>
+<span class="fc" id="L216">            throw new InvalidMoveException(&quot;El jugador inicial no puede atacar en su primer turno&quot;);</span>
+        }
+<span class="pc bpc" id="L218" title="1 of 2 branches missed.">        if (player.hasAttackedThisTurn()) {</span>
+<span class="nc" id="L219">            throw new InvalidMoveException(&quot;Ya has atacado en este turno&quot;);</span>
+        }
+        
+<span class="fc" id="L222">        CardInstance active = player.getActivePokemon();</span>
+<span class="fc bfc" id="L223" title="All 2 branches covered.">        if (active == null) {</span>
+<span class="fc" id="L224">            throw new InvalidMoveException(&quot;No tienes un Pokémon Activo para atacar&quot;);</span>
+        }
+
+        // Special conditions check: SLEEP and PARALYSIS prevent attacking
+<span class="fc bfc" id="L228" title="All 2 branches covered.">        if (active.hasStatus(StatusEffect.SLEEP)) {</span>
+<span class="fc" id="L229">            throw new InvalidMoveException(&quot;An active Pokémon that is Asleep cannot attack&quot;);</span>
+        }
+<span class="fc bfc" id="L231" title="All 2 branches covered.">        if (active.hasStatus(StatusEffect.PARALYSIS)) {</span>
+<span class="fc" id="L232">            throw new InvalidMoveException(&quot;An active Pokémon that is Paralyzed cannot attack&quot;);</span>
+        }
+
+<span class="fc" id="L235">        Attack attack = active.getTemplate().attacks().stream()</span>
+<span class="fc" id="L236">                .filter(a -&gt; a.name().equalsIgnoreCase(attackName))</span>
+<span class="fc" id="L237">                .findFirst()</span>
+<span class="fc" id="L238">                .orElseThrow(() -&gt; new InvalidMoveException(&quot;El Pokémon no posee el ataque: &quot; + attackName));</span>
+
+        // Validate energy cost
+<span class="fc" id="L241">        validateEnergyCost(active.getAttachedEnergies(), attack.cost());</span>
+<span class="fc" id="L242">    }</span>
+
+    /**
+     * Internal method to validate if the list of attached energies satisfies the attack's cost.
+     *
+     * @param attached The list of energy card instances unpleated on the Pokémon.
+     * @param cost     The required energy cost template of the attack.
+     * @throws InvalidMoveException if required specific types or colorless sums are not satisfied.
+     */
+    private void validateEnergyCost(List&lt;CardInstance&gt; attached, List&lt;EnergyCost&gt; cost) {
+<span class="fc bfc" id="L252" title="All 4 branches covered.">        if (cost == null || cost.isEmpty()) {</span>
+<span class="fc" id="L253">            return;</span>
+        }
+
+        // Map attached energies by type
+<span class="fc" id="L257">        Map&lt;EnergyType, Integer&gt; attachedCount = new HashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L258" title="All 2 branches covered.">        for (CardInstance energyCard : attached) {</span>
+            // Assume we can determine energy type from card name or template
+            // For simple implementation, basic energy has type in cardTemplate types
+<span class="fc" id="L261">            List&lt;EnergyType&gt; types = energyCard.getTemplate().types();</span>
+<span class="fc bfc" id="L262" title="All 4 branches covered.">            if (types == null || types.isEmpty()) {</span>
+                // Fallback to name-based resolution
+<span class="fc" id="L264">                String name = energyCard.getTemplate().name();</span>
+<span class="pc bpc" id="L265" title="1 of 2 branches missed.">                if (name != null) {</span>
+<span class="fc" id="L266">                    String upperName = name.toUpperCase();</span>
+<span class="fc bfc" id="L267" title="All 2 branches covered.">                    for (EnergyType et : EnergyType.values()) {</span>
+<span class="fc bfc" id="L268" title="All 2 branches covered.">                        if (upperName.contains(et.name())) {</span>
+<span class="fc" id="L269">                            types = List.of(et);</span>
+<span class="fc" id="L270">                            break;</span>
+                        }
+                    }
+                }
+            }
+
+<span class="fc bfc" id="L276" title="All 4 branches covered.">            if (types != null &amp;&amp; !types.isEmpty()) {</span>
+<span class="fc" id="L277">                EnergyType type = types.get(0);</span>
+<span class="fc" id="L278">                attachedCount.put(type, attachedCount.getOrDefault(type, 0) + 1);</span>
+            }
+<span class="fc" id="L280">        }</span>
+
+        // Copy cost count requirements
+<span class="fc" id="L283">        Map&lt;EnergyType, Integer&gt; requiredCount = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L284">        int requiredColorless = 0;</span>
+
+<span class="fc bfc" id="L286" title="All 2 branches covered.">        for (EnergyCost req : cost) {</span>
+<span class="fc bfc" id="L287" title="All 2 branches covered.">            if (req.type() == EnergyType.COLORLESS) {</span>
+<span class="fc" id="L288">                requiredColorless += req.amount();</span>
+            } else {
+<span class="fc" id="L290">                requiredCount.put(req.type(), requiredCount.getOrDefault(req.type(), 0) + req.amount());</span>
+            }
+<span class="fc" id="L292">        }</span>
+
+        // First validate specific color requirements
+<span class="fc bfc" id="L295" title="All 2 branches covered.">        for (Map.Entry&lt;EnergyType, Integer&gt; entry : requiredCount.entrySet()) {</span>
+<span class="fc" id="L296">            EnergyType type = entry.getKey();</span>
+<span class="fc" id="L297">            int required = entry.getValue();</span>
+<span class="fc" id="L298">            int possessed = attachedCount.getOrDefault(type, 0);</span>
+<span class="fc bfc" id="L299" title="All 2 branches covered.">            if (possessed &lt; required) {</span>
+<span class="fc" id="L300">                throw new InvalidMoveException(&quot;No tienes suficiente Energía &quot; + type + &quot; unida (requerido: &quot; + required + &quot;, tienes: &quot; + possessed + &quot;)&quot;);</span>
+            }
+            // Consume possessed specific energy
+<span class="fc" id="L303">            attachedCount.put(type, possessed - required);</span>
+<span class="fc" id="L304">        }</span>
+
+        // Then validate remaining energies satisfy Colorless requirements
+<span class="fc" id="L307">        int totalRemaining = attachedCount.values().stream().mapToInt(Integer::intValue).sum();</span>
+<span class="fc bfc" id="L308" title="All 2 branches covered.">        if (totalRemaining &lt; requiredColorless) {</span>
+<span class="fc" id="L309">            throw new InvalidMoveException(&quot;No tienes suficiente Energía para cubrir el costo Incoloro (requerido incoloro: &quot; + requiredColorless + &quot;, tienes restantes: &quot; + totalRemaining + &quot;)&quot;);</span>
+        }
+<span class="fc" id="L311">    }</span>
+}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>UserController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">pokemon-tcg-backend</a> &gt; <a href="index.source.html" class="el_package">com.team.pokemontcg.controller</a> &gt; <span class="el_source">UserController.java</span></div><h1>UserController.java</h1><pre class="source lang-java linenums">package com.team.pokemontcg.controller;
+
+import com.team.pokemontcg.dto.LoginRequest;
+import com.team.pokemontcg.dto.RegisterRequest;
+import com.team.pokemontcg.dto.UserResponse;
+import com.team.pokemontcg.dto.AuthResponse;
+import com.team.pokemontcg.config.JwtUtils;
+import com.team.pokemontcg.service.UserService;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * Controller exposing REST endpoints for user identity management,
+ * authentication, and profiles.
+ * Provides APIs for registration, login, ranking, match histories, and theme
+ * configuration.
+ * Fully developed and documented in English as per rules.
+ */
+@RestController
+@RequestMapping(&quot;/api/users&quot;)
+public class UserController {
+
+    private final UserService userService;
+    private final JwtUtils jwtUtils;
+
+    /**
+     * Constructs a new UserController with the required UserService.
+     *
+     * @param userService the user service to handle registration, login, and
+     *                    profile operations
+     */
+<span class="fc" id="L39">    public UserController(UserService userService, JwtUtils jwtUtils) {</span>
+<span class="fc" id="L40">        this.userService = userService;</span>
+<span class="fc" id="L41">        this.jwtUtils = jwtUtils;</span>
+<span class="fc" id="L42">    }</span>
+
+    /**
+     * Registers a new user in the system, validates constraints, and generates an
+     * access token.
+     *
+     * @param request the registration details (username, password, theme)
+     * @return a ResponseEntity containing the authentication details and JWT token
+     */
+    @PostMapping(&quot;/register&quot;)
+    public ResponseEntity&lt;AuthResponse&gt; register(@Valid @RequestBody RegisterRequest request) {
+<span class="fc" id="L53">        UserResponse response = userService.register(request);</span>
+<span class="fc" id="L54">        String token = jwtUtils.generateToken(response.username(), response.id());</span>
+<span class="fc" id="L55">        return ResponseEntity.status(HttpStatus.CREATED).body(new AuthResponse(response, token));</span>
+    }
+
+    /**
+     * Logins an existing user into the system by matching hashed password and
+     * username. Generates an access token.
+     *
+     * @param request the login credentials (username, password)
+     * @return a ResponseEntity containing the authentication details and JWT token
+     */
+    @PostMapping(&quot;/login&quot;)
+    public ResponseEntity&lt;AuthResponse&gt; login(@Valid @RequestBody LoginRequest request) {
+<span class="fc" id="L67">        UserResponse response = userService.login(request);</span>
+<span class="fc" id="L68">        String token = jwtUtils.generateToken(response.username(), response.id());</span>
+<span class="fc" id="L69">        return ResponseEntity.ok(new AuthResponse(response, token));</span>
+    }
+
+    /**
+     * Updates the UI customization theme for a specific user.
+     * Enforces that the authenticated caller matches the target user account.
+     *
+     * @param id    the unique ID of the user to update
+     * @param theme the new theme name (e.g. &quot;dark&quot;, &quot;light&quot;)
+     * @return a ResponseEntity containing the updated user details
+     */
+    @PutMapping(&quot;/{id}/theme&quot;)
+    public ResponseEntity&lt;UserResponse&gt; updateTheme(@PathVariable String id, @RequestParam String theme) {
+<span class="fc" id="L82">        String currentUsername = org.springframework.security.core.context.SecurityContextHolder.getContext()</span>
+<span class="fc" id="L83">                .getAuthentication().getName();</span>
+<span class="fc" id="L84">        UserResponse response = userService.updateTheme(id, currentUsername, theme);</span>
+<span class="fc" id="L85">        return ResponseEntity.ok(response);</span>
+    }
+
+    /**
+     * Retrieves the ranking leaderboard list of users sorted by their total wins.
+     *
+     * @return a ResponseEntity containing the list of ranked users
+     */
+    @GetMapping(&quot;/ranking&quot;)
+    public ResponseEntity&lt;java.util.List&lt;UserResponse&gt;&gt; getRanking() {
+<span class="fc" id="L95">        return ResponseEntity.ok(userService.getRanking());</span>
+    }
+
+    /**
+     * Retrieves the match history details for a specific player.
+     * Note: Enforces Spring Security authentication on the endpoint.
+     *
+     * @param userId the unique identifier of the player
+     * @return a ResponseEntity containing the list of player's match history
+     *         entries
+     */
+    @GetMapping(&quot;/{userId}/history&quot;)
+    public ResponseEntity&lt;java.util.List&lt;com.team.pokemontcg.entity.MatchHistory&gt;&gt; getPlayerHistory(
+            @PathVariable String userId) {
+<span class="fc" id="L109">        return ResponseEntity.ok(userService.getPlayerHistory(userId));</span>
+    }
+
+    /**
+     * Exception handler for IllegalArgumentException (e.g. duplicate username,
+     * wrong credentials), returning a 400 status.
+     *
+     * @param ex the IllegalArgumentException thrown
+     * @return a ResponseEntity containing the error map with 400 Bad Request status
+     */
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity&lt;Map&lt;String, String&gt;&gt; handleIllegalArgument(IllegalArgumentException ex) {
+<span class="nc" id="L121">        Map&lt;String, String&gt; errors = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L122">        errors.put(&quot;error&quot;, ex.getMessage());</span>
+<span class="nc" id="L123">        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errors);</span>
+    }
+
+    /**
+     * Exception handler for MethodArgumentNotValidException to translate Spring
+     * validation failures (e.g., field length, null checks)
+     * into a detailed bad request response showing each faulty field.
+     *
+     * @param ex the validation exception thrown
+     * @return a ResponseEntity containing the map of field validation error
+     *         messages and a 400 Bad Request status
+     */
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity&lt;Map&lt;String, String&gt;&gt; handleValidationExceptions(MethodArgumentNotValidException ex) {
+<span class="nc" id="L137">        Map&lt;String, String&gt; errors = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L138">        ex.getBindingResult().getAllErrors().forEach((error) -&gt; {</span>
+<span class="nc" id="L139">            String fieldName = ((FieldError) error).getField();</span>
+<span class="nc" id="L140">            String errorMessage = error.getDefaultMessage();</span>
+<span class="nc" id="L141">            errors.put(fieldName, errorMessage);</span>
+<span class="nc" id="L142">        });</span>
+<span class="nc" id="L143">        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errors);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

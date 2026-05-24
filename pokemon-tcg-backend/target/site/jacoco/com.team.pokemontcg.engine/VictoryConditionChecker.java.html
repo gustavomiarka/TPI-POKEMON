@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>VictoryConditionChecker.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">pokemon-tcg-backend</a> &gt; <a href="index.source.html" class="el_package">com.team.pokemontcg.engine</a> &gt; <span class="el_source">VictoryConditionChecker.java</span></div><h1>VictoryConditionChecker.java</h1><pre class="source lang-java linenums">package com.team.pokemontcg.engine;
+
+import com.team.pokemontcg.engine.model.BoardState;
+import com.team.pokemontcg.engine.model.CardInstance;
+import com.team.pokemontcg.engine.model.PlayerState;
+
+<span class="fc" id="L7">public class VictoryConditionChecker {</span>
+
+    public void declareLossByEmptyDeck(BoardState board, String defeatedPlayerId) {
+<span class="fc" id="L10">        PlayerState defeated = board.getPlayerState(defeatedPlayerId);</span>
+<span class="fc" id="L11">        PlayerState opponent = board.getOpponentState(defeatedPlayerId);</span>
+<span class="fc" id="L12">        board.setWinnerId(opponent.getPlayerId());</span>
+<span class="fc" id="L13">        board.addLog(&quot;¡&quot; + defeated.getUsername() + &quot; se ha quedado sin cartas en su mazo!&quot;);</span>
+<span class="fc" id="L14">        board.addLog(&quot;¡&quot; + opponent.getUsername() + &quot; gana la partida!&quot;);</span>
+<span class="fc" id="L15">    }</span>
+
+    public void checkBoardKnockouts(BoardState board) {
+<span class="fc" id="L18">        PlayerState p1 = board.getPlayer1();</span>
+<span class="fc" id="L19">        PlayerState p2 = board.getPlayer2();</span>
+
+<span class="pc bpc" id="L21" title="1 of 4 branches missed.">        boolean p1KnockedOut = p1.getActivePokemon() != null &amp;&amp; p1.getActivePokemon().isKnockedOut();</span>
+<span class="pc bpc" id="L22" title="1 of 4 branches missed.">        boolean p2KnockedOut = p2.getActivePokemon() != null &amp;&amp; p2.getActivePokemon().isKnockedOut();</span>
+
+<span class="fc bfc" id="L24" title="All 4 branches covered.">        if (p1KnockedOut &amp;&amp; p2KnockedOut) {</span>
+            // Mutual KO check
+<span class="fc" id="L26">            handleMutualKnockout(board);</span>
+<span class="fc" id="L27">            return;</span>
+        }
+
+<span class="fc bfc" id="L30" title="All 2 branches covered.">        if (p1KnockedOut) {</span>
+<span class="fc" id="L31">            handleSingleKnockout(board, p1, p2);</span>
+        }
+
+<span class="fc bfc" id="L34" title="All 2 branches covered.">        if (p2KnockedOut) {</span>
+<span class="fc" id="L35">            handleSingleKnockout(board, p2, p1);</span>
+        }
+
+        // Verify Prize counts for victory
+<span class="pc bpc" id="L39" title="1 of 4 branches missed.">        if (p1.getPrizeCards().isEmpty() &amp;&amp; board.getWinnerId() == null) {</span>
+<span class="nc" id="L40">            board.setWinnerId(p1.getPlayerId());</span>
+<span class="nc" id="L41">            board.addLog(&quot;¡&quot; + p1.getUsername() + &quot; ha tomado todas sus cartas de Premio!&quot;);</span>
+<span class="nc" id="L42">            board.addLog(&quot;¡&quot; + p1.getUsername() + &quot; gana la partida!&quot;);</span>
+<span class="pc bpc" id="L43" title="1 of 4 branches missed.">        } else if (p2.getPrizeCards().isEmpty() &amp;&amp; board.getWinnerId() == null) {</span>
+<span class="nc" id="L44">            board.setWinnerId(p2.getPlayerId());</span>
+<span class="nc" id="L45">            board.addLog(&quot;¡&quot; + p2.getUsername() + &quot; ha tomado todas sus cartas de Premio!&quot;);</span>
+<span class="nc" id="L46">            board.addLog(&quot;¡&quot; + p2.getUsername() + &quot; gana la partida!&quot;);</span>
+        }
+<span class="fc" id="L48">    }</span>
+
+    private void handleSingleKnockout(BoardState board, PlayerState defeated, PlayerState victor) {
+<span class="fc" id="L51">        CardInstance active = defeated.getActivePokemon();</span>
+<span class="fc" id="L52">        defeated.getDiscardPile().add(active);</span>
+<span class="fc" id="L53">        defeated.getDiscardPile().addAll(active.getAttachedEnergies());</span>
+<span class="pc bpc" id="L54" title="1 of 2 branches missed.">        if (active.getAttachedTool() != null) {</span>
+<span class="nc" id="L55">            defeated.getDiscardPile().add(active.getAttachedTool());</span>
+        }
+<span class="fc" id="L57">        defeated.setActivePokemon(null);</span>
+
+<span class="fc" id="L59">        board.addLog(&quot;¡&quot; + active.getTemplate().name() + &quot; de &quot; + defeated.getUsername() + &quot; fue Fuera de Combate (Knocked Out)!&quot;);</span>
+
+        // Draw Prize cards: 1 card, or 2 if the defeated card is an EX or Mega Pokémon
+<span class="pc bpc" id="L62" title="1 of 4 branches missed.">        int prizesToTake = (active.getTemplate().isEx() || active.getTemplate().isMega()) ? 2 : 1;</span>
+<span class="fc" id="L63">        prizesToTake = Math.min(prizesToTake, victor.getPrizeCards().size());</span>
+<span class="fc bfc" id="L64" title="All 2 branches covered.">        for (int i = 0; i &lt; prizesToTake; i++) {</span>
+<span class="pc bpc" id="L65" title="1 of 2 branches missed.">            if (!victor.getPrizeCards().isEmpty()) {</span>
+<span class="fc" id="L66">                CardInstance prize = victor.getPrizeCards().remove(0);</span>
+<span class="fc" id="L67">                victor.getHand().add(prize);</span>
+            }
+        }
+<span class="fc" id="L70">        board.addLog(victor.getUsername() + &quot; tomó &quot; + prizesToTake + &quot; carta(s) de Premio.&quot;);</span>
+
+        // Check if defeated player has Bench Pokémon to replace Active
+<span class="pc bpc" id="L73" title="1 of 2 branches missed.">        if (defeated.getBench().isEmpty()) {</span>
+            // Victor wins immediately by total knockout
+<span class="fc" id="L75">            board.setWinnerId(victor.getPlayerId());</span>
+<span class="fc" id="L76">            board.addLog(&quot;¡&quot; + defeated.getUsername() + &quot; no tiene más Pokémon en su Banca para reemplazar a su Pokémon Activo!&quot;);</span>
+<span class="fc" id="L77">            board.addLog(&quot;¡&quot; + victor.getUsername() + &quot; gana la partida!&quot;);</span>
+        }
+<span class="fc" id="L79">    }</span>
+
+    private void handleMutualKnockout(BoardState board) {
+<span class="fc" id="L82">        PlayerState p1 = board.getPlayer1();</span>
+<span class="fc" id="L83">        PlayerState p2 = board.getPlayer2();</span>
+
+<span class="fc" id="L85">        CardInstance active1 = p1.getActivePokemon();</span>
+<span class="fc" id="L86">        CardInstance active2 = p2.getActivePokemon();</span>
+
+        // Discard p1
+<span class="fc" id="L89">        p1.getDiscardPile().add(active1);</span>
+<span class="fc" id="L90">        p1.getDiscardPile().addAll(active1.getAttachedEnergies());</span>
+<span class="pc bpc" id="L91" title="1 of 2 branches missed.">        if (active1.getAttachedTool() != null) {</span>
+<span class="nc" id="L92">            p1.getDiscardPile().add(active1.getAttachedTool());</span>
+        }
+<span class="fc" id="L94">        p1.setActivePokemon(null);</span>
+
+        // Discard p2
+<span class="fc" id="L97">        p2.getDiscardPile().add(active2);</span>
+<span class="fc" id="L98">        p2.getDiscardPile().addAll(active2.getAttachedEnergies());</span>
+<span class="pc bpc" id="L99" title="1 of 2 branches missed.">        if (active2.getAttachedTool() != null) {</span>
+<span class="nc" id="L100">            p2.getDiscardPile().add(active2.getAttachedTool());</span>
+        }
+<span class="fc" id="L102">        p2.setActivePokemon(null);</span>
+
+<span class="fc" id="L104">        board.addLog(&quot;¡Doble Fuera de Combate simultáneo! &quot; + active1.getTemplate().name() + &quot; de &quot; + p1.getUsername() + &quot; y &quot; + active2.getTemplate().name() + &quot; de &quot; + p2.getUsername() + &quot; quedaron Fuera de Combate.&quot;);</span>
+
+        // Both draw prizes
+<span class="pc bpc" id="L107" title="2 of 4 branches missed.">        int p1Prizes = (active2.getTemplate().isEx() || active2.getTemplate().isMega()) ? 2 : 1;</span>
+<span class="fc" id="L108">        p1Prizes = Math.min(p1Prizes, p1.getPrizeCards().size());</span>
+<span class="fc bfc" id="L109" title="All 2 branches covered.">        for (int i = 0; i &lt; p1Prizes; i++) {</span>
+<span class="pc bpc" id="L110" title="1 of 2 branches missed.">            if (!p1.getPrizeCards().isEmpty()) {</span>
+<span class="fc" id="L111">                p1.getHand().add(p1.getPrizeCards().remove(0));</span>
+            }
+        }
+<span class="fc" id="L114">        board.addLog(p1.getUsername() + &quot; tomó &quot; + p1Prizes + &quot; carta(s) de Premio.&quot;);</span>
+
+<span class="pc bpc" id="L116" title="2 of 4 branches missed.">        int p2Prizes = (active1.getTemplate().isEx() || active1.getTemplate().isMega()) ? 2 : 1;</span>
+<span class="fc" id="L117">        p2Prizes = Math.min(p2Prizes, p2.getPrizeCards().size());</span>
+<span class="fc bfc" id="L118" title="All 2 branches covered.">        for (int i = 0; i &lt; p2Prizes; i++) {</span>
+<span class="pc bpc" id="L119" title="1 of 2 branches missed.">            if (!p2.getPrizeCards().isEmpty()) {</span>
+<span class="fc" id="L120">                p2.getHand().add(p2.getPrizeCards().remove(0));</span>
+            }
+        }
+<span class="fc" id="L123">        board.addLog(p2.getUsername() + &quot; tomó &quot; + p2Prizes + &quot; carta(s) de Premio.&quot;);</span>
+
+<span class="pc bpc" id="L125" title="1 of 2 branches missed.">        boolean p1HasBench = !p1.getBench().isEmpty();</span>
+<span class="pc bpc" id="L126" title="1 of 2 branches missed.">        boolean p2HasBench = !p2.getBench().isEmpty();</span>
+<span class="fc" id="L127">        boolean p1TakenAllPrizes = p1.getPrizeCards().isEmpty();</span>
+<span class="fc" id="L128">        boolean p2TakenAllPrizes = p2.getPrizeCards().isEmpty();</span>
+
+        // Check if both players met victory conditions simultaneously
+<span class="pc bpc" id="L131" title="2 of 4 branches missed.">        boolean p1Wins = p1TakenAllPrizes || (!p2HasBench);</span>
+<span class="pc bpc" id="L132" title="2 of 4 branches missed.">        boolean p2Wins = p2TakenAllPrizes || (!p1HasBench);</span>
+
+<span class="pc bpc" id="L134" title="2 of 4 branches missed.">        if (p1Wins &amp;&amp; p2Wins) {</span>
+            // Sudden death condition!
+<span class="fc" id="L136">            board.addLog(&quot;Condición de victoria simultánea detectada. ¡Muerte Súbita!&quot;);</span>
+            // We set a special flag or trigger a restart setup in our board state or let facade know.
+            // For domain check, we can set winnerId as &quot;SUDDEN_DEATH&quot; to signify this condition.
+<span class="fc" id="L139">            board.setWinnerId(&quot;SUDDEN_DEATH&quot;);</span>
+<span class="nc bnc" id="L140" title="All 2 branches missed.">        } else if (p1Wins) {</span>
+<span class="nc" id="L141">            board.setWinnerId(p1.getPlayerId());</span>
+<span class="nc" id="L142">            board.addLog(&quot;¡&quot; + p1.getUsername() + &quot; gana la partida!&quot;);</span>
+<span class="nc bnc" id="L143" title="All 2 branches missed.">        } else if (p2Wins) {</span>
+<span class="nc" id="L144">            board.setWinnerId(p2.getPlayerId());</span>
+<span class="nc" id="L145">            board.addLog(&quot;¡&quot; + p2.getUsername() + &quot; gana la partida!&quot;);</span>
+        }
+<span class="fc" id="L147">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

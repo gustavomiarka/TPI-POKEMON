@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AttackConditionParser.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">pokemon-tcg-backend</a> &gt; <a href="index.source.html" class="el_package">com.team.pokemontcg.engine</a> &gt; <span class="el_source">AttackConditionParser.java</span></div><h1>AttackConditionParser.java</h1><pre class="source lang-java linenums">package com.team.pokemontcg.engine;
+
+import com.team.pokemontcg.engine.model.AttackCondition;
+import com.team.pokemontcg.engine.model.AttackContextSnapshot;
+import com.team.pokemontcg.engine.model.EnergyType;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * Parser for extracting conditional attack modifiers from attack text.
+ * Parses Pokémon TCG attack descriptions to extract conditional damage bonuses,
+ * status effects, and coin flip requirements.
+ *
+ * Examples parsed:
+ * - &quot;If defending Pokémon is Grass, this attack does 20 more damage&quot;
+ * - &quot;Paralyzed the defending Pokémon&quot;
+ * - &quot;Flip a coin. If heads, 30 more damage&quot;
+ */
+<span class="nc" id="L22">public class AttackConditionParser {</span>
+    
+    // Regex patterns for condition detection
+<span class="fc" id="L25">    private static final Pattern TYPE_BONUS_PATTERN = Pattern.compile(</span>
+        &quot;(?i)if\\s+(?:the\\s+)?defending\\s+pok[eé]mon\\s+is\\s+([A-Za-z]+)[,.]?\\s+(?:this\\s+attack\\s+does\\s+)?(?:[+]|plus\\s+)?(\\d+)?\\s*(?:more|additional)?\\s*damage&quot;,
+        Pattern.CASE_INSENSITIVE
+    );
+    
+<span class="fc" id="L30">    private static final Pattern STATUS_EFFECT_PATTERN = Pattern.compile(</span>
+        &quot;(?i)(?:paralyzed|puts asleep|put asleep|poisons|poisoned|confuses|confused)\\s+(?:the\\s+)?(?:defending|opponent'?s?)\\s+(?:pokémon|pokemon)&quot;,
+        Pattern.CASE_INSENSITIVE
+    );
+    
+<span class="fc" id="L35">    private static final Pattern COIN_FLIP_PATTERN = Pattern.compile(</span>
+        &quot;(?i)(?:flip\\s+a\\s+coin|toss\\s+a\\s+coin|coin\\s+flip)&quot;,
+        Pattern.CASE_INSENSITIVE
+    );
+    
+    /**
+     * Parses attack text and extracts all conditional modifiers.
+     * @param attackText The full attack description text
+     * @return List of parsed attack conditions, empty if no conditions found
+     */
+    public static List&lt;AttackCondition&gt; parseConditions(String attackText) {
+<span class="fc" id="L46">        List&lt;AttackCondition&gt; conditions = new ArrayList&lt;&gt;();</span>
+        
+<span class="fc bfc" id="L48" title="All 4 branches covered.">        if (attackText == null || attackText.isEmpty()) {</span>
+<span class="fc" id="L49">            return conditions;</span>
+        }
+        
+        // Parse type-based damage bonus
+<span class="fc" id="L53">        parseTypeBonusCondition(attackText).ifPresent(conditions::add);</span>
+        
+        // Parse status effect conditions
+<span class="fc" id="L56">        parseStatusEffectConditions(attackText).forEach(conditions::add);</span>
+        
+        // Parse coin flip conditions
+<span class="fc bfc" id="L59" title="All 2 branches covered.">        if (hasCoinFlipCondition(attackText)) {</span>
+<span class="fc" id="L60">            conditions.add(createCoinFlipCondition());</span>
+        }
+        
+<span class="fc" id="L63">        return conditions;</span>
+    }
+    
+    /**
+     * Parses type-based damage bonus like &quot;If defending is Grass, +20 damage&quot;
+     */
+    private static java.util.Optional&lt;AttackCondition&gt; parseTypeBonusCondition(String text) {
+<span class="fc" id="L70">        Matcher matcher = TYPE_BONUS_PATTERN.matcher(text);</span>
+        
+<span class="fc bfc" id="L72" title="All 2 branches covered.">        if (!matcher.find()) {</span>
+<span class="fc" id="L73">            return java.util.Optional.empty();</span>
+        }
+        
+<span class="fc" id="L76">        String typeStr = matcher.group(1).toUpperCase();</span>
+<span class="fc" id="L77">        int damageBonus = 0;</span>
+<span class="fc bfc" id="L78" title="All 2 branches covered.">        if (matcher.group(2) != null) {</span>
+<span class="fc" id="L79">            damageBonus = Integer.parseInt(matcher.group(2));</span>
+        } else {
+<span class="fc" id="L81">            damageBonus = extractDamageBonus(text, matcher.start());</span>
+        }
+        
+<span class="fc bfc" id="L84" title="All 2 branches covered.">        if (damageBonus &lt;= 0) {</span>
+<span class="fc" id="L85">            damageBonus = 20; // Default if not explicitly stated</span>
+        }
+        
+<span class="fc" id="L88">        final int finalDamageBonus = damageBonus;</span>
+        
+<span class="fc" id="L90">        AttackCondition condition = new AttackCondition(</span>
+            &quot;If defending Pokémon is &quot; + typeStr + &quot;, +&quot; + damageBonus + &quot; damage&quot;,
+            snapshot -&gt; {
+<span class="fc" id="L93">                EnergyType defenderType = snapshot.getDefenderType();</span>
+<span class="pc bpc" id="L94" title="1 of 4 branches missed.">                return defenderType != null &amp;&amp; defenderType.name().equalsIgnoreCase(typeStr);</span>
+            },
+            finalDamageBonus,
+            null
+        );
+        
+<span class="fc" id="L100">        return java.util.Optional.of(condition);</span>
+    }
+    
+    /**
+     * Parses status effect conditions like &quot;Paralyzes the opponent&quot;
+     */
+    private static List&lt;AttackCondition&gt; parseStatusEffectConditions(String text) {
+<span class="fc" id="L107">        List&lt;AttackCondition&gt; statusConditions = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L108">        Matcher matcher = STATUS_EFFECT_PATTERN.matcher(text);</span>
+        
+<span class="fc bfc" id="L110" title="All 2 branches covered.">        while (matcher.find()) {</span>
+<span class="fc" id="L111">            String effectText = matcher.group().toLowerCase();</span>
+<span class="fc" id="L112">            String statusEffect = extractStatusEffect(effectText);</span>
+            
+<span class="pc bpc" id="L114" title="1 of 2 branches missed.">            if (statusEffect != null) {</span>
+<span class="fc" id="L115">                AttackCondition condition = new AttackCondition(</span>
+                    &quot;Apply &quot; + statusEffect + &quot; to defending Pokémon&quot;,
+<span class="fc" id="L117">                    snapshot -&gt; true, // Status effects always apply</span>
+                    0,
+                    statusEffect
+                );
+<span class="fc" id="L121">                statusConditions.add(condition);</span>
+            }
+<span class="fc" id="L123">        }</span>
+        
+<span class="fc" id="L125">        return statusConditions;</span>
+    }
+    
+    /**
+     * Detects if attack text contains coin flip requirement
+     */
+    private static boolean hasCoinFlipCondition(String text) {
+<span class="fc" id="L132">        return COIN_FLIP_PATTERN.matcher(text).find();</span>
+    }
+    
+    /**
+     * Creates a coin flip condition that applies bonus damage if heads
+     */
+    private static AttackCondition createCoinFlipCondition() {
+<span class="fc" id="L139">        return new AttackCondition(</span>
+            &quot;Flip a coin. If heads, apply bonus damage&quot;,
+            AttackContextSnapshot::coinFlipResult,
+            30, // Default bonus for coin flip (varies by card)
+            null
+        );
+    }
+    
+    /**
+     * Extracts the numeric damage bonus from text.
+     * Looks for patterns like &quot;+20&quot;, &quot;20 more&quot;, &quot;30 additional&quot;
+     */
+    private static int extractDamageBonus(String text, int startIndex) {
+<span class="fc" id="L152">        Pattern bonusPattern = Pattern.compile(&quot;([+]?)(\\d+)\\s+(?:more\\s+)?damage&quot;, Pattern.CASE_INSENSITIVE);</span>
+<span class="fc" id="L153">        Matcher matcher = bonusPattern.matcher(text.substring(startIndex));</span>
+        
+<span class="fc bfc" id="L155" title="All 2 branches covered.">        if (matcher.find()) {</span>
+<span class="fc" id="L156">            return Integer.parseInt(matcher.group(2));</span>
+        }
+        
+<span class="fc" id="L159">        return 0;</span>
+    }
+    
+    /**
+     * Converts status effect text to status enum value.
+     * Examples: &quot;paralyzed&quot; → &quot;PARALYZED&quot;, &quot;puts asleep&quot; → &quot;ASLEEP&quot;
+     */
+    private static String extractStatusEffect(String statusText) {
+<span class="fc bfc" id="L167" title="All 2 branches covered.">        if (statusText.contains(&quot;paralyz&quot;)) {</span>
+<span class="fc" id="L168">            return &quot;PARALYZED&quot;;</span>
+<span class="pc bpc" id="L169" title="1 of 4 branches missed.">        } else if (statusText.contains(&quot;asleep&quot;) || statusText.contains(&quot;put asleep&quot;)) {</span>
+<span class="fc" id="L170">            return &quot;ASLEEP&quot;;</span>
+<span class="fc bfc" id="L171" title="All 2 branches covered.">        } else if (statusText.contains(&quot;poison&quot;)) {</span>
+<span class="fc" id="L172">            return &quot;POISONED&quot;;</span>
+<span class="pc bpc" id="L173" title="1 of 2 branches missed.">        } else if (statusText.contains(&quot;confus&quot;)) {</span>
+<span class="fc" id="L174">            return &quot;CONFUSED&quot;;</span>
+        }
+<span class="nc" id="L176">        return null;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

@@ -1,0 +1,399 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GameRoomManager.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">pokemon-tcg-backend</a> &gt; <a href="index.source.html" class="el_package">com.team.pokemontcg.service</a> &gt; <span class="el_source">GameRoomManager.java</span></div><h1>GameRoomManager.java</h1><pre class="source lang-java linenums">package com.team.pokemontcg.service;
+
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.team.pokemontcg.dto.GameActionRequest;
+import com.team.pokemontcg.dto.GameStateSnapshot;
+import com.team.pokemontcg.engine.CoinService;
+import com.team.pokemontcg.engine.GameEngineFacade;
+import com.team.pokemontcg.engine.GameEngineFacadeImpl;
+import com.team.pokemontcg.engine.SecureRandomCoinService;
+import com.team.pokemontcg.engine.model.BoardState;
+import com.team.pokemontcg.engine.model.CardInstance;
+import com.team.pokemontcg.engine.model.CardTemplate;
+import com.team.pokemontcg.engine.model.GameStatus;
+import com.team.pokemontcg.entity.Deck;
+import com.team.pokemontcg.entity.MatchHistory;
+import com.team.pokemontcg.repository.DeckRepository;
+import com.team.pokemontcg.repository.MatchHistoryRepository;
+import com.team.pokemontcg.repository.UserRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
+import org.springframework.stereotype.Service;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
+
+/**
+ * Service orchestrating game rooms, matchmaking lobby, and Bot execution threads.
+ * Fully developed and documented in English as per academic rules.
+ */
+@Service
+public class GameRoomManager {
+
+<span class="fc" id="L43">    private static final Logger log = LoggerFactory.getLogger(GameRoomManager.class);</span>
+    
+<span class="fc" id="L45">    private final Map&lt;String, BoardState&gt; activeGames = new ConcurrentHashMap&lt;&gt;();</span>
+<span class="fc" id="L46">    private final Map&lt;String, String&gt; roomDecks = new ConcurrentHashMap&lt;&gt;();</span>
+<span class="fc" id="L47">    private final Map&lt;String, String&gt; botDifficulties = new ConcurrentHashMap&lt;&gt;();</span>
+<span class="fc" id="L48">    private final Map&lt;String, Long&gt; lastActivity = new ConcurrentHashMap&lt;&gt;();</span>
+    
+<span class="fc" id="L50">    private final ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(20);</span>
+
+    private final GameEngineFacade gameEngineFacade;
+    private final DeckRepository deckRepository;
+    private final CardService cardService;
+    private final SimpMessagingTemplate messagingTemplate;
+    private final UserRepository userRepository;
+    private final MatchHistoryRepository matchHistoryRepository;
+    private final BotService botService;
+<span class="fc" id="L59">    private final ObjectMapper objectMapper = new ObjectMapper();</span>
+
+    public GameRoomManager(DeckRepository deckRepository, CardService cardService, 
+                           SimpMessagingTemplate messagingTemplate, UserRepository userRepository, 
+                           MatchHistoryRepository matchHistoryRepository, BotService botService,
+<span class="fc" id="L64">                           com.team.pokemontcg.engine.trainer.TrainerEffectRegistry trainerEffectRegistry) {</span>
+<span class="fc" id="L65">        this.deckRepository = deckRepository;</span>
+<span class="fc" id="L66">        this.cardService = cardService;</span>
+<span class="fc" id="L67">        this.messagingTemplate = messagingTemplate;</span>
+<span class="fc" id="L68">        this.userRepository = userRepository;</span>
+<span class="fc" id="L69">        this.matchHistoryRepository = matchHistoryRepository;</span>
+<span class="fc" id="L70">        this.botService = botService;</span>
+        
+<span class="fc" id="L72">        CoinService secureCoinService = new SecureRandomCoinService();</span>
+<span class="fc" id="L73">        this.gameEngineFacade = new GameEngineFacadeImpl(secureCoinService, trainerEffectRegistry);</span>
+<span class="fc" id="L74">    }</span>
+
+    public BoardState createMatch(String p1Id, String p1Name, String p1DeckId,
+                                 String p2Id, String p2Name, String p2DeckId) {
+<span class="fc" id="L78">        String gameId = UUID.randomUUID().toString();</span>
+<span class="fc" id="L79">        BoardState board = gameEngineFacade.createGame(gameId, p1Id, p1Name, p2Id, p2Name);</span>
+
+<span class="fc" id="L81">        List&lt;CardInstance&gt; deck1 = loadDeck(p1DeckId);</span>
+<span class="fc" id="L82">        List&lt;CardInstance&gt; deck2 = loadDeck(p2DeckId);</span>
+
+<span class="fc" id="L84">        gameEngineFacade.setupMatch(board, deck1, deck2);</span>
+
+<span class="fc" id="L86">        activeGames.put(gameId, board);</span>
+<span class="fc" id="L87">        lastActivity.put(gameId, System.currentTimeMillis());</span>
+<span class="fc" id="L88">        log.info(&quot;Nueva partida creada. ID: {} (P1: {}, P2: {})&quot;, gameId, p1Name, p2Name);</span>
+
+<span class="fc" id="L90">        return board;</span>
+    }
+
+    /**
+     * Creates a singleplayer training match against an AI Bot.
+     * Uses Option A: clones the player's active deck for the bot.
+     */
+    public BoardState createBotGame(String p1Id, String p1Name, String p1DeckId, String difficulty) {
+<span class="fc" id="L98">        String gameId = UUID.randomUUID().toString();</span>
+<span class="fc" id="L99">        String p2Id = &quot;bot-&quot; + difficulty.toLowerCase();</span>
+<span class="fc" id="L100">        String p2Name = &quot;Bot (&quot; + difficulty.substring(0, 1).toUpperCase() + difficulty.substring(1).toLowerCase() + &quot;)&quot;;</span>
+
+<span class="fc" id="L102">        BoardState board = gameEngineFacade.createGame(gameId, p1Id, p1Name, p2Id, p2Name);</span>
+
+<span class="fc" id="L104">        List&lt;CardInstance&gt; deck1 = loadDeck(p1DeckId);</span>
+<span class="fc" id="L105">        List&lt;CardInstance&gt; deck2 = loadDeck(p1DeckId); // Option A: Mirror deck!</span>
+
+<span class="fc" id="L107">        gameEngineFacade.setupMatch(board, deck1, deck2);</span>
+
+<span class="fc" id="L109">        activeGames.put(gameId, board);</span>
+<span class="fc" id="L110">        lastActivity.put(gameId, System.currentTimeMillis());</span>
+<span class="fc" id="L111">        botDifficulties.put(gameId, difficulty.toUpperCase());</span>
+
+<span class="fc" id="L113">        log.info(&quot;Bot game created. ID: {}, Difficulty: {}&quot;, gameId, difficulty);</span>
+
+        // Auto trigger setup phase bot action
+<span class="fc" id="L116">        triggerBotActionAsync(board);</span>
+
+<span class="fc" id="L118">        return board;</span>
+    }
+
+    /**
+     * Creates a waiting multiplayer lobby room in WAITING status.
+     */
+    public BoardState createWaitingRoom(String hostId, String hostName, String hostDeckId) {
+<span class="fc" id="L125">        String gameId = UUID.randomUUID().toString();</span>
+<span class="fc" id="L126">        BoardState board = gameEngineFacade.createGame(gameId, hostId, hostName, &quot;waiting-p2-id&quot;, &quot;Esperando Rival&quot;);</span>
+<span class="fc" id="L127">        board.setStatus(GameStatus.WAITING);</span>
+
+<span class="fc" id="L129">        activeGames.put(gameId, board);</span>
+<span class="fc" id="L130">        lastActivity.put(gameId, System.currentTimeMillis());</span>
+<span class="fc" id="L131">        roomDecks.put(gameId, hostDeckId);</span>
+
+<span class="fc" id="L133">        log.info(&quot;Multiplayer lobby room created. ID: {}, Host: {}&quot;, gameId, hostName);</span>
+<span class="fc" id="L134">        return board;</span>
+    }
+
+    /**
+     * Joins an existing WAITING multiplayer room, starting the setup phase.
+     */
+    public BoardState joinRoom(String gameId, String guestId, String guestName, String guestDeckId) {
+<span class="fc" id="L141">        BoardState board = activeGames.get(gameId);</span>
+<span class="fc bfc" id="L142" title="All 2 branches covered.">        if (board == null) {</span>
+<span class="fc" id="L143">            throw new IllegalArgumentException(&quot;Sala de espera no encontrada&quot;);</span>
+        }
+<span class="fc bfc" id="L145" title="All 2 branches covered.">        if (board.getStatus() != GameStatus.WAITING) {</span>
+<span class="fc" id="L146">            throw new IllegalStateException(&quot;La sala ya no está disponible&quot;);</span>
+        }
+
+<span class="fc" id="L149">        String hostId = board.getPlayer1().getPlayerId();</span>
+<span class="fc" id="L150">        String hostName = board.getPlayer1().getUsername();</span>
+<span class="fc" id="L151">        String hostDeckId = roomDecks.get(gameId);</span>
+
+<span class="pc bpc" id="L153" title="1 of 2 branches missed.">        if (hostDeckId == null) {</span>
+<span class="nc" id="L154">            throw new IllegalStateException(&quot;Mazo del host no encontrado en caché&quot;);</span>
+        }
+
+        // Re-create the board state with the actual guest to replace placeholder
+<span class="fc" id="L158">        BoardState activeBoard = gameEngineFacade.createGame(gameId, hostId, hostName, guestId, guestName);</span>
+<span class="fc" id="L159">        activeBoard.setStatus(GameStatus.SETUP);</span>
+
+<span class="fc" id="L161">        List&lt;CardInstance&gt; hostDeck = loadDeck(hostDeckId);</span>
+<span class="fc" id="L162">        List&lt;CardInstance&gt; guestDeck = loadDeck(guestDeckId);</span>
+
+<span class="fc" id="L164">        gameEngineFacade.setupMatch(activeBoard, hostDeck, guestDeck);</span>
+
+<span class="fc" id="L166">        activeGames.put(gameId, activeBoard);</span>
+<span class="fc" id="L167">        lastActivity.put(gameId, System.currentTimeMillis());</span>
+<span class="fc" id="L168">        roomDecks.remove(gameId);</span>
+
+<span class="fc" id="L170">        log.info(&quot;Jugador {} se unió a la sala {}. Estado cambiado a SETUP.&quot;, guestName, gameId);</span>
+
+        // Broadcast setup transition to both players
+<span class="fc" id="L173">        broadcastSnapshots(activeBoard);</span>
+
+<span class="fc" id="L175">        return activeBoard;</span>
+    }
+
+    /**
+     * Lists all rooms currently waiting for a guest rival.
+     */
+    public List&lt;BoardState&gt; getWaitingRooms() {
+<span class="fc" id="L182">        return activeGames.values().stream()</span>
+<span class="pc bpc" id="L183" title="1 of 2 branches missed.">                .filter(board -&gt; board.getStatus() == GameStatus.WAITING)</span>
+<span class="fc" id="L184">                .collect(Collectors.toList());</span>
+    }
+
+    public BoardState getGame(String gameId) {
+<span class="fc" id="L188">        BoardState board = activeGames.get(gameId);</span>
+<span class="fc bfc" id="L189" title="All 2 branches covered.">        if (board == null) {</span>
+<span class="fc" id="L190">            throw new IllegalArgumentException(&quot;Partida no encontrada&quot;);</span>
+        }
+<span class="fc" id="L192">        return board;</span>
+    }
+
+    public void processAction(String gameId, GameActionRequest request) {
+<span class="fc" id="L196">        BoardState board = getGame(gameId);</span>
+<span class="fc" id="L197">        lastActivity.put(gameId, System.currentTimeMillis());</span>
+
+<span class="fc" id="L199">        log.info(&quot;Procesando acción: {} para jugador: {} en partida: {}&quot;, request.actionType(), request.playerId(), gameId);</span>
+
+<span class="fc" id="L201">        synchronized (board) {</span>
+<span class="fc" id="L202">            String type = request.actionType().toUpperCase();</span>
+<span class="fc bfc" id="L203" title="All 11 branches covered.">            switch (type) {</span>
+<span class="fc" id="L204">                case &quot;PLAY_POKEMON&quot; -&gt; gameEngineFacade.putPokemonOnBench(board, request.playerId(), request.cardInstanceId());</span>
+<span class="fc" id="L205">                case &quot;ATTACH_ENERGY&quot; -&gt; gameEngineFacade.attachEnergy(board, request.playerId(), request.cardInstanceId(), request.targetInstanceId());</span>
+<span class="fc" id="L206">                case &quot;EVOLVE_POKEMON&quot; -&gt; gameEngineFacade.evolvePokemon(board, request.playerId(), request.targetInstanceId(), request.cardInstanceId());</span>
+<span class="fc" id="L207">                case &quot;RETREAT&quot; -&gt; gameEngineFacade.retreatPokemon(board, request.playerId(), request.targetInstanceId());</span>
+<span class="fc" id="L208">                case &quot;PLAY_TRAINER&quot; -&gt; gameEngineFacade.playTrainerCard(board, request.playerId(), request.cardInstanceId(), request.targetInstanceId());</span>
+<span class="fc" id="L209">                case &quot;ATTACK&quot; -&gt; gameEngineFacade.attack(board, request.playerId(), request.attackName());</span>
+<span class="fc" id="L210">                case &quot;END_TURN&quot; -&gt; gameEngineFacade.endTurn(board, request.playerId());</span>
+<span class="fc" id="L211">                case &quot;DECLARE_MULLIGAN&quot; -&gt; gameEngineFacade.declareMulligan(board, request.playerId());</span>
+<span class="fc" id="L212">                case &quot;DRAW_MULLIGAN_CARD&quot; -&gt; gameEngineFacade.drawMulliganCard(board, request.playerId());</span>
+<span class="fc" id="L213">                case &quot;SELECT_ACTIVE&quot; -&gt; gameEngineFacade.selectActivePokemon(board, request.playerId(), request.cardInstanceId());</span>
+<span class="fc" id="L214">                default -&gt; throw new IllegalArgumentException(&quot;Acción inválida: &quot; + request.actionType());</span>
+            }
+<span class="fc" id="L216">        }</span>
+
+<span class="fc" id="L218">        broadcastSnapshots(board);</span>
+
+<span class="pc bpc" id="L220" title="1 of 4 branches missed.">        if (board.getWinnerId() != null &amp;&amp; activeGames.containsKey(board.getGameId())) {</span>
+<span class="fc" id="L221">            saveMatchResult(board);</span>
+<span class="fc" id="L222">            activeGames.remove(board.getGameId());</span>
+<span class="fc" id="L223">            botDifficulties.remove(board.getGameId()); // Clean up bot map</span>
+<span class="fc" id="L224">            lastActivity.remove(board.getGameId());</span>
+        } else {
+            // Trigger asynchronous AI bot action if turn matches bot
+<span class="fc" id="L227">            triggerBotActionAsync(board);</span>
+        }
+<span class="fc" id="L229">    }</span>
+
+    /**
+     * Schedules Bot turns asynchronously with an organic delay of 1 second.
+     */
+    private void triggerBotActionAsync(BoardState board) {
+<span class="fc" id="L235">        String gameId = board.getGameId();</span>
+<span class="fc" id="L236">        String botDifficulty = botDifficulties.get(gameId);</span>
+<span class="fc bfc" id="L237" title="All 2 branches covered.">        if (botDifficulty == null) {</span>
+<span class="fc" id="L238">            return; // Normal multiplayer game, skip bot check</span>
+        }
+
+        // Identify which player is the Bot (usually player 2)
+<span class="pc bpc" id="L242" title="1 of 2 branches missed.">        String botPlayerId = board.getPlayer1().getPlayerId().startsWith(&quot;bot-&quot;) </span>
+<span class="nc" id="L243">                ? board.getPlayer1().getPlayerId() </span>
+<span class="pc bpc" id="L244" title="1 of 2 branches missed.">                : (board.getPlayer2().getPlayerId().startsWith(&quot;bot-&quot;) ? board.getPlayer2().getPlayerId() : null);</span>
+
+<span class="pc bpc" id="L246" title="1 of 2 branches missed.">        if (botPlayerId == null) {</span>
+<span class="nc" id="L247">            return;</span>
+        }
+
+<span class="fc" id="L250">        scheduler.schedule(() -&gt; {</span>
+            try {
+<span class="fc" id="L252">                synchronized (board) {</span>
+                    // Re-validate state under synchronized lock
+<span class="fc bfc" id="L254" title="All 2 branches covered.">                    boolean isBotSetupAction = board.getStatus() == GameStatus.SETUP &amp;&amp; </span>
+<span class="pc bpc" id="L255" title="1 of 2 branches missed.">                            (board.getPlayerState(botPlayerId).getActivePokemon() == null || </span>
+<span class="pc bnc" id="L256" title="All 2 branches missed.">                             board.getOpponentState(botPlayerId).getMulliganCount() &gt; board.getPlayerState(botPlayerId).getMulliganCount());</span>
+
+<span class="pc bpc" id="L258" title="1 of 2 branches missed.">                    boolean isBotTurn = board.getStatus() == GameStatus.ACTIVE &amp;&amp; </span>
+<span class="pc bnc" id="L259" title="All 2 branches missed.">                            board.getCurrentTurnOwnerId().equals(botPlayerId);</span>
+
+<span class="pc bpc" id="L261" title="1 of 4 branches missed.">                    if (!isBotSetupAction &amp;&amp; !isBotTurn) {</span>
+<span class="fc" id="L262">                        return; // Action expired or player turn changed</span>
+                    }
+
+<span class="fc" id="L265">                    GameActionRequest request = botService.computeNextAction(board, botPlayerId, botDifficulty);</span>
+<span class="pc bpc" id="L266" title="1 of 2 branches missed.">                    if (request != null) {</span>
+<span class="nc" id="L267">                        log.info(&quot;Bot executing Scheduled Turn Action: {}&quot;, request.actionType());</span>
+<span class="nc" id="L268">                        processAction(gameId, request);</span>
+                    }
+<span class="fc" id="L270">                }</span>
+<span class="nc" id="L271">            } catch (Exception e) {</span>
+<span class="nc" id="L272">                log.error(&quot;Exception in scheduled Bot play thread&quot;, e);</span>
+<span class="fc" id="L273">            }</span>
+<span class="fc" id="L274">        }, 1000, TimeUnit.MILLISECONDS);</span>
+<span class="fc" id="L275">    }</span>
+
+    public void broadcastSnapshots(BoardState board) {
+<span class="fc" id="L278">        String p1Id = board.getPlayer1().getPlayerId();</span>
+<span class="fc" id="L279">        String p2Id = board.getPlayer2().getPlayerId();</span>
+
+<span class="fc" id="L281">        java.util.concurrent.CompletableFuture.runAsync(() -&gt; {</span>
+            try {
+                // To mitigate payload size, we trim the logs array for broadcast if it grows too large
+                // while keeping the backend state intact.
+<span class="fc" id="L285">                GameStateSnapshot p1Snapshot = GameStateSnapshot.create(board, p1Id);</span>
+<span class="fc" id="L286">                GameStateSnapshot p2Snapshot = GameStateSnapshot.create(board, p2Id);</span>
+
+<span class="fc" id="L288">                messagingTemplate.convertAndSend(&quot;/topic/game/&quot; + board.getGameId() + &quot;/player/&quot; + p1Id, p1Snapshot);</span>
+<span class="fc" id="L289">                messagingTemplate.convertAndSend(&quot;/topic/game/&quot; + board.getGameId() + &quot;/player/&quot; + p2Id, p2Snapshot);</span>
+<span class="nc" id="L290">            } catch (Exception e) {</span>
+<span class="nc" id="L291">                log.error(&quot;Error broadcasting snapshots asynchronously&quot;, e);</span>
+<span class="fc" id="L292">            }</span>
+<span class="fc" id="L293">        }, scheduler);</span>
+<span class="fc" id="L294">    }</span>
+
+    private List&lt;CardInstance&gt; loadDeck(String deckId) {
+<span class="fc" id="L297">        Deck deck = deckRepository.findById(deckId)</span>
+<span class="pc" id="L298">                .orElseThrow(() -&gt; new IllegalArgumentException(&quot;Mazo no encontrado: &quot; + deckId));</span>
+
+        List&lt;String&gt; cardIds;
+        try {
+<span class="fc" id="L302">            cardIds = objectMapper.readValue(deck.getCardIdsJson(), new TypeReference&lt;List&lt;String&gt;&gt;() {});</span>
+<span class="nc" id="L303">        } catch (Exception e) {</span>
+<span class="nc" id="L304">            cardIds = Collections.emptyList();</span>
+<span class="fc" id="L305">        }</span>
+
+<span class="fc" id="L307">        List&lt;CardInstance&gt; cardInstances = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L308">        int count = 0;</span>
+<span class="fc" id="L309">        java.util.Map&lt;String, CardTemplate&gt; cardMap = cardService.getCardsByIds(cardIds);</span>
+<span class="fc bfc" id="L310" title="All 2 branches covered.">        for (String id : cardIds) {</span>
+<span class="fc" id="L311">            CardTemplate template = cardMap.get(id);</span>
+<span class="pc bpc" id="L312" title="1 of 2 branches missed.">            if (template != null) {</span>
+<span class="nc" id="L313">                cardInstances.add(new CardInstance(&quot;instance-&quot; + deckId + &quot;-&quot; + (count++), template));</span>
+            }
+<span class="fc" id="L315">        }</span>
+<span class="fc" id="L316">        return cardInstances;</span>
+    }
+
+    private void saveMatchResult(BoardState board) {
+        try {
+<span class="fc" id="L321">            String gameId = board.getGameId();</span>
+<span class="fc" id="L322">            String p1Id = board.getPlayer1().getPlayerId();</span>
+<span class="fc" id="L323">            String p1Name = board.getPlayer1().getUsername();</span>
+<span class="fc" id="L324">            String p2Id = board.getPlayer2().getPlayerId();</span>
+<span class="fc" id="L325">            String p2Name = board.getPlayer2().getUsername();</span>
+<span class="fc" id="L326">            String winnerId = board.getWinnerId();</span>
+<span class="fc" id="L327">            String winnerName = null;</span>
+
+<span class="pc bpc" id="L329" title="1 of 2 branches missed.">            if (winnerId != null) {</span>
+<span class="fc bfc" id="L330" title="All 2 branches covered.">                if (winnerId.equals(p1Id)) {</span>
+<span class="fc" id="L331">                    winnerName = p1Name;</span>
+<span class="pc bpc" id="L332" title="1 of 2 branches missed.">                } else if (winnerId.equals(p2Id)) {</span>
+<span class="fc" id="L333">                    winnerName = p2Name;</span>
+<span class="nc bnc" id="L334" title="All 2 branches missed.">                } else if (winnerId.equals(&quot;SUDDEN_DEATH&quot;)) {</span>
+<span class="nc" id="L335">                    winnerName = &quot;MUERTE SÚBITA&quot;;</span>
+                }
+            }
+
+<span class="fc" id="L339">            String p1DeckName = &quot;Mazo Personalizado P1&quot;;</span>
+<span class="fc" id="L340">            String p2DeckName = &quot;Mazo Personalizado P2&quot;;</span>
+
+<span class="fc" id="L342">            MatchHistory history = new MatchHistory(</span>
+                    gameId, p1Id, p1Name, p2Id, p2Name,
+<span class="fc" id="L344">                    winnerId, winnerName, p1DeckName, p2DeckName, board.getTurnNumber()</span>
+            );
+
+<span class="fc" id="L347">            matchHistoryRepository.save(history);</span>
+<span class="fc" id="L348">            log.info(&quot;Partida finalizada registrada en base de datos. Ganador: {}&quot;, winnerName);</span>
+
+            // Update user wins and losses (skip if SUDDEN_DEATH or special bot matches)
+<span class="pc bpc" id="L351" title="1 of 4 branches missed.">            boolean isBotMatch = p1Id.startsWith(&quot;bot-&quot;) || p2Id.startsWith(&quot;bot-&quot;);</span>
+<span class="pc bpc" id="L352" title="2 of 6 branches missed.">            if (winnerId != null &amp;&amp; !winnerId.equals(&quot;SUDDEN_DEATH&quot;) &amp;&amp; !isBotMatch) {</span>
+<span class="fc" id="L353">                userRepository.findById(p1Id).ifPresent(user -&gt; {</span>
+<span class="fc bfc" id="L354" title="All 2 branches covered.">                    if (winnerId.equals(p1Id)) {</span>
+<span class="fc" id="L355">                        user.setWins(user.getWins() + 1);</span>
+                    } else {
+<span class="fc" id="L357">                        user.setLosses(user.getLosses() + 1);</span>
+                    }
+<span class="fc" id="L359">                    userRepository.save(user);</span>
+<span class="fc" id="L360">                });</span>
+
+<span class="fc" id="L362">                userRepository.findById(p2Id).ifPresent(user -&gt; {</span>
+<span class="fc bfc" id="L363" title="All 2 branches covered.">                    if (winnerId.equals(p2Id)) {</span>
+<span class="fc" id="L364">                        user.setWins(user.getWins() + 1);</span>
+                    } else {
+<span class="fc" id="L366">                        user.setLosses(user.getLosses() + 1);</span>
+                    }
+<span class="fc" id="L368">                    userRepository.save(user);</span>
+<span class="fc" id="L369">                });</span>
+            }
+
+            // Trigger AI Bot persistent style learning asynchronously
+<span class="fc bfc" id="L373" title="All 2 branches covered.">            if (isBotMatch) {</span>
+<span class="pc bpc" id="L374" title="1 of 2 branches missed.">                String humanId = p1Id.startsWith(&quot;bot-&quot;) ? p2Id : p1Id;</span>
+<span class="fc" id="L375">                botService.learnFromMatch(board, humanId);</span>
+            }
+
+<span class="nc" id="L378">        } catch (Exception e) {</span>
+<span class="nc" id="L379">            log.error(&quot;Error al guardar el resultado de la partida&quot;, e);</span>
+<span class="fc" id="L380">        }</span>
+<span class="fc" id="L381">    }</span>
+
+    @org.springframework.scheduling.annotation.Scheduled(fixedRate = 600000)
+    public void evictIdleMatches() {
+<span class="fc" id="L385">        long now = System.currentTimeMillis();</span>
+<span class="fc" id="L386">        long threshold = 1800000; // 30 minutes</span>
+<span class="pc bpc" id="L387" title="1 of 2 branches missed.">        for (Map.Entry&lt;String, Long&gt; entry : lastActivity.entrySet()) {</span>
+<span class="nc bnc" id="L388" title="All 2 branches missed.">            if (now - entry.getValue() &gt; threshold) {</span>
+<span class="nc" id="L389">                String gameId = entry.getKey();</span>
+<span class="nc" id="L390">                activeGames.remove(gameId);</span>
+<span class="nc" id="L391">                botDifficulties.remove(gameId);</span>
+<span class="nc" id="L392">                roomDecks.remove(gameId);</span>
+<span class="nc" id="L393">                lastActivity.remove(gameId);</span>
+<span class="nc" id="L394">                log.info(&quot;Evicted abandoned idle match to prevent memory leak: {}&quot;, gameId);</span>
+            }
+<span class="nc" id="L396">        }</span>
+<span class="fc" id="L397">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

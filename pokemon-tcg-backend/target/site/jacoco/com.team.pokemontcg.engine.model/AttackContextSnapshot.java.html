@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AttackContextSnapshot.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">pokemon-tcg-backend</a> &gt; <a href="index.source.html" class="el_package">com.team.pokemontcg.engine.model</a> &gt; <span class="el_source">AttackContextSnapshot.java</span></div><h1>AttackContextSnapshot.java</h1><pre class="source lang-java linenums">package com.team.pokemontcg.engine.model;
+
+import java.util.List;
+
+/**
+ * Immutable snapshot of the attack context used to evaluate attack conditions.
+ * Passed to AttackCondition.test() predicates to determine if conditions are met.
+ *
+ * This snapshot is used during the attack pipeline to provide all necessary context
+ * for evaluating conditional damage modifiers, status effects, and other attack properties.
+ *
+ * Example use:
+ * if (condition.test(snapshot)) {
+ *   // Condition is met, apply damage bonus
+ * }
+ */
+<span class="fc" id="L17">public record AttackContextSnapshot(</span>
+    CardInstance attacker,
+    CardInstance defender,
+    int baseDamage,
+    int currentCalculatedDamage,
+    List&lt;StatusEffect&gt; defenderStatuses,
+    boolean coinFlipResult,
+    BoardState boardState
+) {
+    
+    /**
+     * Checks if defender has a specific status effect.
+     * @param effect The status effect to check
+     * @return true if defender has the status effect
+     */
+    public boolean defenderHasStatus(StatusEffect effect) {
+<span class="nc bnc" id="L33" title="All 4 branches missed.">        return defenderStatuses != null &amp;&amp; defenderStatuses.contains(effect);</span>
+    }
+    
+    /**
+     * Gets the defending Pokémon's primary energy type.
+     * @return The defending Pokémon's first energy type, or null if not a Pokémon
+     */
+    public EnergyType getDefenderType() {
+<span class="pc bpc" id="L41" title="3 of 6 branches missed.">        if (defender == null || defender.getTemplate().types() == null || defender.getTemplate().types().isEmpty()) {</span>
+<span class="nc" id="L42">            return null;</span>
+        }
+<span class="fc" id="L44">        return defender.getTemplate().types().get(0);</span>
+    }
+    
+    /**
+     * Gets the attacking Pokémon's primary energy type.
+     * @return The attacking Pokémon's first energy type, or null if not a Pokémon
+     */
+    public EnergyType getAttackerType() {
+<span class="nc bnc" id="L52" title="All 6 branches missed.">        if (attacker == null || attacker.getTemplate().types() == null || attacker.getTemplate().types().isEmpty()) {</span>
+<span class="nc" id="L53">            return null;</span>
+        }
+<span class="nc" id="L55">        return attacker.getTemplate().types().get(0);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

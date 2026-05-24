@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DamageModifier.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">pokemon-tcg-backend</a> &gt; <a href="index.source.html" class="el_package">com.team.pokemontcg.engine.model</a> &gt; <span class="el_source">DamageModifier.java</span></div><h1>DamageModifier.java</h1><pre class="source lang-java linenums">package com.team.pokemontcg.engine.model;
+
+/**
+ * Enum representing different damage modifiers applied during attack resolution.
+ * Used to track and apply damage modifications from tools and special conditions.
+ *
+ * Modifiers are applied in this order (per official Pokémon TCG rules):
+ * 1. Base damage from attack
+ * 2. Damage modifiers from tools (Muscle Band, Hard Charm, etc.)
+ * 3. Weakness/Resistance
+ * 4. Special effects (status conditions, etc.)
+ */
+<span class="nc" id="L13">public enum DamageModifier {</span>
+    /**
+     * Muscle Band: Attacker's attacks do 20 more damage.
+     * Applied to attacker's tool.
+     */
+<span class="nc" id="L18">    MUSCLE_BAND(20, &quot;Attacker's Tool&quot;),</span>
+    
+    /**
+     * Hard Charm: Defending Pokémon takes 20 less damage.
+     * Applied to defender's tool.
+     */
+<span class="nc" id="L24">    HARD_CHARM(-20, &quot;Defender's Tool&quot;),</span>
+    
+    /**
+     * Weakness: Damage is doubled (2x multiplier).
+     * Applied when attacker type has weakness on defender.
+     */
+<span class="nc" id="L30">    WEAKNESS_DOUBLE(2, &quot;Type Weakness&quot;),</span>
+    
+    /**
+     * Resistance: Reduce damage by 20.
+     * Applied when attacker type has resistance on defender.
+     */
+<span class="nc" id="L36">    RESISTANCE_MINUS(-20, &quot;Type Resistance&quot;);</span>
+    
+    private final int value;
+    private final String description;
+    
+<span class="nc" id="L41">    DamageModifier(int value, String description) {</span>
+<span class="nc" id="L42">        this.value = value;</span>
+<span class="nc" id="L43">        this.description = description;</span>
+<span class="nc" id="L44">    }</span>
+    
+    /**
+     * Gets the numeric value of this modifier.
+     * For multipliers like WEAKNESS_DOUBLE, returns 2.
+     * For reductions like HARD_CHARM, returns -20.
+     * @return The modifier value
+     */
+    public int getValue() {
+<span class="nc" id="L53">        return value;</span>
+    }
+    
+    /**
+     * Gets a human-readable description of when this modifier applies.
+     * @return The description
+     */
+    public String getDescription() {
+<span class="nc" id="L61">        return description;</span>
+    }
+    
+    /**
+     * Checks if this is a multiplier-based modifier (Weakness).
+     * @return true if multiplier, false if additive
+     */
+    public boolean isMultiplier() {
+<span class="nc bnc" id="L69" title="All 2 branches missed.">        return this == WEAKNESS_DOUBLE;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

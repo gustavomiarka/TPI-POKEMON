@@ -1,0 +1,351 @@
+    <div class="tutorial-wrapper">
+      <!-- TOP NAVIGATION BAR -->
+      <div class="tutorial-navbar glass-panel">
+        <div class="logo-area">
+          <span class="pokeball-icon">⚡</span>
+          <h2>ACADEMIA DE ENTRENADORES</h2>
+        </div>
+        <button class="btn btn-danger btn-sm" (click)="exitTutorial()">
+          SALIR DEL TUTORIAL
+        </button>
+      </div>
+
+      <!-- MAIN CONTENT GRID -->
+      <div class="tutorial-grid">
+        
+        <!-- LEFT PANEL: INTERACTIVE GAME SIMULATOR -->
+        <div class="simulator-panel glass-panel">
+          <div class="panel-header">
+            <h3>SIMULADOR DEL JUEGO</h3>
+            <span class="badge" [ngClass]="'badge-' + currentStep()">
+              PASO {{ currentStep() + 1 }} de 6
+            </span>
+          </div>
+
+          <div class="simulated-board">
+            
+            <!-- OPPONENT FIELD (MOCK) -->
+            <div class="field-zone opponent-zone">
+              <div class="zone-label">CAMPO RIVAL</div>
+              
+              <div class="opponent-side-row">
+                <!-- Opponent Deck & Prizes -->
+                <div class="deck-prizes-column">
+                  <div class="mock-deck mini-deck">
+                    <span class="deck-size">28</span>
+                    <span class="label">Mazo</span>
+                  </div>
+                  <div class="mock-prizes">
+                    <div class="prize-slot card-back-shine" *ngFor="let p of [1,2,3]"></div>
+                    <span class="label">Premios</span>
+                  </div>
+                </div>
+
+                <!-- Opponent Active Pokemon -->
+                <div class="active-pokemon-slot glass-panel">
+                  <div class="slot-label">ACTIVO RIVAL</div>
+                  <div class="mock-card-entity grass-type" *ngIf="currentStep() >= 1">
+                    <div class="card-header">
+                      <span class="name">Chespin</span>
+                      <span class="hp">{{ opponentHp() }}/60 HP</span>
+                    </div>
+                    <div class="card-artwork">🌱</div>
+                    <div class="card-details">
+                      <span>Débil: 🔥 x2</span>
+                      <span>Retiro: ⚡</span>
+                    </div>
+                    <div class="status-marker" *ngIf="opponentHp() === 0">KO</div>
+                  </div>
+                  <div class="empty-slot-msg" *ngIf="currentStep() < 1">Vacío</div>
+                </div>
+
+                <!-- Opponent Bench -->
+                <div class="bench-slot glass-panel">
+                  <div class="slot-label">BANCA RIVAL</div>
+                  <div class="bench-cards">
+                    <div class="mini-card-entity grass-type" *ngIf="currentStep() >= 3">
+                      <span>Treecko (Basic)</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- VS INTER-ZONE DIVIDER -->
+            <div class="board-divider"></div>
+
+            <!-- PLAYER FIELD (MOCK) -->
+            <div class="field-zone player-zone">
+              <div class="zone-label">TU CAMPO</div>
+
+              <div class="player-side-row">
+                <!-- Player Active Pokemon -->
+                <div class="active-pokemon-slot glass-panel" [class.highlight-zone]="currentStep() === 1 && !playerActive()">
+                  <div class="slot-label">TU POKÉMON ACTIVO</div>
+                  
+                  <!-- Pikachu / Raichu Entity -->
+                  <div class="mock-card-entity lightning-type" 
+                       [class.status-sleep]="active.activeEffects?.includes('SLEEP')"
+                       [class.status-paralysis]="active.activeEffects?.includes('PARALYSIS')"
+                       [class.status-confusion]="active.activeEffects?.includes('CONFUSION')"
+                       *ngIf="playerActive() as active">
+                    
+                    <!-- Special Effects Row -->
+                    <div class="effects-row" *ngIf="active.activeEffects && active.activeEffects.length > 0">
+                      <span class="effect-tag" *ngFor="let fx of active.activeEffects">{{ fx === 'POISON' ? 'VENENO' : fx === 'BURN' ? 'QUEMADURA' : fx }}</span>
+                    </div>
+
+                    <div class="card-header">
+                      <span class="name">{{ active.name }}</span>
+                      <span class="hp">{{ active.remainingHp }}/{{ active.hp }} HP</span>
+                    </div>
+                    <div class="card-artwork">⚡</div>
+                    
+                    <!-- Energy display -->
+                    <div class="attached-energy-container" *ngIf="active.energyAttachedCount > 0">
+                      <div class="energy-orb" *ngFor="let e of getEnergyArray(active.energyAttachedCount)">🔋</div>
+                    </div>
+
+                    <div class="card-details">
+                      <span>Débil: 🪨 x2</span>
+                      <span>Ataque: ⚡ *Impactrueno* (30)</span>
+                    </div>
+                  </div>
+                  <div class="empty-slot-msg" *ngIf="!playerActive()">Vacío</div>
+                </div>
+
+                <!-- Player Bench -->
+                <div class="bench-slot glass-panel" [class.highlight-zone]="currentStep() === 1 && benchCards().length === 0">
+                  <div class="slot-label">TU BANCA</div>
+                  <div class="bench-cards">
+                    <div class="mini-card-entity water-type" *ngIf="currentStep() >= 2">
+                      <span>Froakie (Basic)</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Player Deck & Prizes -->
+                <div class="deck-prizes-column">
+                  <div class="mock-prizes">
+                    <div class="prize-slot card-back-shine" *ngFor="let p of getPlayerPrizes(playerPrizesCount())"></div>
+                    <span class="label">Premios</span>
+                  </div>
+                  <div class="mock-deck mini-deck">
+                    <span class="deck-size">25</span>
+                    <span class="label">Mazo</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- PLAYER HAND -->
+            <div class="hand-zone glass-panel" [class.highlight-zone]="currentStep() === 2 && energyInHand() > 0">
+              <div class="zone-label">TU MANO</div>
+              <div class="hand-cards">
+                <div 
+                  class="hand-card glass-panel" 
+                  *ngFor="let card of hand()"
+                  [ngClass]="{
+                    'mulligan-card': currentStep() === 0, 
+                    'lightning-type': card.name === 'Pikachu' || card.name === 'Raichu',
+                    'energy-card': card.supertype === 'ENERGY',
+                    'trainer-card': card.supertype === 'TRAINER'
+                  }"
+                >
+                  <div class="card-mini-header">
+                    <span class="type-icon">{{ getSupertypeIcon(card) }}</span>
+                    <span class="card-title">{{ card.name }}</span>
+                  </div>
+                  
+                  <!-- Custom contextual buttons in hand -->
+                  <div class="card-action-bar">
+                    <!-- Step 1: Select Active -->
+                    <button 
+                      class="btn btn-accent btn-xs" 
+                      *ngIf="currentStep() === 1 && card.name === 'Pikachu'"
+                      (click)="playActivePikachu(card.instanceId)"
+                    >
+                      COLOCAR ACTIVO
+                    </button>
+
+                    <!-- Step 2: Attach Energy -->
+                    <button 
+                      class="btn btn-success btn-xs" 
+                      *ngIf="currentStep() === 2 && card.supertype === 'ENERGY'"
+                      (click)="attachEnergyToActive()"
+                    >
+                      UNIR A PIKACHU
+                    </button>
+
+                    <!-- Step 3: Evolve -->
+                    <button 
+                      class="btn btn-accent btn-xs animate-pulse" 
+                      *ngIf="currentStep() === 3 && card.name === 'Raichu'"
+                      (click)="evolveActiveToRaichu()"
+                    >
+                      EVOLUCIONAR
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- RIGHT PANEL: LESSONS & TACTICS GUIDE -->
+        <div class="lessons-panel glass-panel">
+          
+          <!-- TAB SWITCHER -->
+          <div class="tab-header">
+            <button 
+              class="tab-btn" 
+              [class.active]="activeTab() === 'lesson'"
+              (click)="activeTab.set('lesson')"
+            >
+              📖 LECCIÓN ACTIVA
+            </button>
+            <button 
+              class="tab-btn" 
+              [class.active]="activeTab() === 'tactics'"
+              (click)="activeTab.set('tactics')"
+            >
+              🏆 ESTRATEGIAS PRO
+            </button>
+          </div>
+
+          <!-- TAB CONTENT: LESSON ACTIVE -->
+          <div class="tab-body" *ngIf="activeTab() === 'lesson'">
+            <div class="lesson-content">
+              <h4>{{ getStepTitle() }}</h4>
+              <p class="step-explanation" [innerHTML]="getStepExplanation()"></p>
+
+              <!-- MOCK INTERACTIVE ACTIONS IN THE TEXT PANEL -->
+              <div class="lesson-actions glass-panel">
+                <span class="action-label">Acciones Pendientes:</span>
+                
+                <!-- Step 0 Mulligan action -->
+                <div *ngIf="currentStep() === 0">
+                  <p class="warning-text">⚠️ Tu mano inicial no tiene Pokémon Básicos (sólo energías y Raichu Fase 1).</p>
+                  <button class="btn btn-warning btn-block" (click)="executeMulliganShuffle()">
+                    DECLARAR MULLIGAN (BARAJAR)
+                  </button>
+                </div>
+
+                <!-- Step 1 play active Pikachu -->
+                <div *ngIf="currentStep() === 1 && !playerActive()">
+                  <p class="action-desc">Haz click en <strong>"Colocar Activo"</strong> en Pikachu dentro de tu mano.</p>
+                </div>
+                <div *ngIf="currentStep() === 1 && playerActive()">
+                  <p class="success-text">🎉 ¡Excelente! Pikachu ya está listo como tu Pokémon Activo. Avanza al siguiente paso.</p>
+                  <button class="btn btn-primary btn-block" (click)="goToNextStep()">
+                    SIGUIENTE PASO
+                  </button>
+                </div>
+
+                <!-- Step 2 Attach energy -->
+                <div *ngIf="currentStep() === 2 && !hasEnergyAttached()">
+                  <p class="action-desc">Une la <strong>Energía Rayo</strong> a Pikachu haciendo click en su carta en tu mano.</p>
+                </div>
+                <div *ngIf="currentStep() === 2 && hasEnergyAttached()">
+                  <p class="success-text">⚡ ¡Pikachu ahora tiene energía adjuntada! Recuerda: sólo puedes hacer esto 1 vez por turno.</p>
+                  <button class="btn btn-primary btn-block" (click)="goToNextStep()">
+                    SIGUIENTE PASO
+                  </button>
+                </div>
+
+                <!-- Step 3 Evolution -->
+                <div *ngIf="currentStep() === 3 && playerActive()?.name === 'Pikachu'">
+                  <p class="action-desc">Evoluciona a Pikachu. Haz click en <strong>"Evolucionar"</strong> sobre el Raichu de tu mano.</p>
+                </div>
+                <div *ngIf="currentStep() === 3 && playerActive()?.name === 'Raichu'">
+                  <p class="success-text">🦁 ¡Pikachu ha evolucionado a Raichu! Su HP aumentó a 90 y sus ataques ahora son letales.</p>
+                  <button class="btn btn-primary btn-block" (click)="goToNextStep()">
+                    SIGUIENTE PASO
+                  </button>
+                </div>
+
+                <!-- Step 4 Attack -->
+                <div *ngIf="currentStep() === 4 && opponentHp() > 0">
+                  <p class="action-desc">¡Ataca! Haz click en el botón de ataque de Raichu para liquidar al Chespin rival.</p>
+                  <button class="btn btn-danger btn-block btn-attack-sim" (click)="simulateAttack()">
+                    ⚡ ¡ATACAR CON RAICHU! (IMPACTRUENO - 60 DAÑO)
+                  </button>
+                </div>
+                <div *ngIf="currentStep() === 4 && opponentHp() === 0">
+                  <p class="success-text">💥 ¡Fuera de Combate (KO)! Has noqueado al Pokémon rival. Pero el rival saca suTreecko...</p>
+                </div>
+
+                <!-- Step 5 Special Conditions (NEW) -->
+                <div *ngIf="currentStep() === 5">
+                  <p class="warning-text" style="color: var(--color-danger); margin-bottom: 0.5rem; font-weight: bold;">⚠️ Tu Pokémon Activo está Confundido y Envenenado.</p>
+                  <button class="btn btn-danger btn-block btn-blink" (click)="retreatActivePokemon()">
+                    🔄 RETIRAR POKÉMON (CURAR EN BANCA)
+                  </button>
+                </div>
+
+                <!-- Step 6 Finish -->
+                <div *ngIf="currentStep() === 6">
+                  <p class="success-text">🏆 ¡Has ganado la partida! Reclamaste tu último premio y dominas los fundamentos.</p>
+                  <button class="btn btn-accent btn-block" (click)="exitTutorial()">
+                    VOLVER AL MENÚ PRINCIPAL
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB CONTENT: ADVANCED TACTICS -->
+          <div class="tab-body tactics-body" *ngIf="activeTab() === 'tactics'">
+            <h4>🏆 MANUAL DE MAESTRO DE POKÉMON TCG</h4>
+            <p class="sub">Implementa estas tácticas competitivas para dominar el set XY1:</p>
+
+            <div class="tactics-list">
+              <div class="tactic-card glass-panel">
+                <span class="badge badge-success">TÁCTICA 1</span>
+                <h5>🔄 Limpieza de Estados con Retiro o Evolución</h5>
+                <p>Las condiciones especiales (como Veneno, Confusión o Parálisis) pueden neutralizarse al 100% de dos formas muy sencillas:</p>
+                <ul>
+                  <li><strong>Evolucionando:</strong> Cuando evolucionas a un Pokémon activo, todos los estados alterados y contadores de efectos negativos se descartan.</li>
+                  <li><strong>Retirando a la banca:</strong> Si pagas el coste de retiro y mandas al Pokémon a la banca, se cura automáticamente del estado alterado.</li>
+                </ul>
+              </div>
+
+              <div class="tactic-card glass-panel">
+                <span class="badge badge-primary">TÁCTICA 2</span>
+                <h5>🃏 El Motor del Mazo (Draw Supporters)</h5>
+                <p>Para ganar, necesitas recursos. Cartas como <strong>Profesor Ciprés</strong> (descarta tu mano y roba 7 cartas) o <strong>Shauna</strong> (baraja tu mano en el mazo y roba 5) son cruciales. Úsalas al inicio del turno para encontrar tus energías y evoluciones rápidamente.</p>
+              </div>
+
+              <div class="tactic-card glass-panel">
+                <span class="badge badge-warning">TÁCTICA 3</span>
+                <h5>🎯 Cargar en Banca (Bench Setup)</h5>
+                <p>Nunca dejes a tu Pokémon activo pelear solo. adjunta energías a tus atacantes pesados en la banca mientras el activo resiste golpes. Así, cuando el activo quede fuera de combate, tendrás un atacante completamente listo para tomar venganza de inmediato.</p>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+
+    <!-- COIN FLIP OVERLAY (SIMULATED IN TUTORIAL) -->
+    <div class="coin-overlay" *ngIf="showCoinOverlay()" [class.fade-out]="coinSpinState() === 'idle'">
+      <div class="coin-container">
+        <h2 class="coin-reason">{{ getCoinReasonText() }}</h2>
+        <div class="coin-3d" [class.spinning]="coinSpinState() === 'spinning'" [class.land-heads]="coinSpinState() === 'heads'" [class.land-tails]="coinSpinState() === 'tails'">
+          <div class="coin-face coin-front">
+            <span class="emblem">🌟</span>
+            <span class="face-title">CARA</span>
+          </div>
+          <div class="coin-face coin-back">
+            <span class="emblem">❌</span>
+            <span class="face-title">CRUZ</span>
+          </div>
+        </div>
+        <div class="coin-result-banner" *ngIf="coinSpinState() === 'heads' || coinSpinState() === 'tails'" [class.success]="coinSpinState() === 'heads'">
+          {{ coinSpinState() === 'heads' ? '¡CARA! ÉXITO' : '¡CRUZ! FALLO' }}
+        </div>
+      </div>
+    </div>

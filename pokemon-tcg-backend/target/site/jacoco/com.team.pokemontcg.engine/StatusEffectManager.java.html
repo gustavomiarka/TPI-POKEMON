@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>StatusEffectManager.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">pokemon-tcg-backend</a> &gt; <a href="index.source.html" class="el_package">com.team.pokemontcg.engine</a> &gt; <span class="el_source">StatusEffectManager.java</span></div><h1>StatusEffectManager.java</h1><pre class="source lang-java linenums">package com.team.pokemontcg.engine;
+
+import com.team.pokemontcg.dto.CoinFlipResult;
+import com.team.pokemontcg.engine.model.CardInstance;
+import com.team.pokemontcg.engine.model.StatusEffect;
+import com.team.pokemontcg.engine.model.BoardState;
+
+
+/**
+ * StatusEffectManager handles applying, removing, clearing, and executing the resolution
+ * steps of all special conditions (Dormido, Quemado, Confundido, Paralizado, Envenenado)
+ * between turns for active Pokémon.
+ */
+public class StatusEffectManager {
+
+    private final CoinService coinService;
+
+    /**
+     * Constructs a StatusEffectManager with the given CoinService.
+     *
+     * @param coinService The coin tossing service used to evaluate Burn and Sleep effects.
+     */
+<span class="fc" id="L23">    public StatusEffectManager(CoinService coinService) {</span>
+<span class="fc" id="L24">        this.coinService = coinService;</span>
+<span class="fc" id="L25">    }</span>
+
+    /**
+     * Applies a special condition to the specified Pokémon.
+     *
+     * @param pokemon The target Pokémon instance.
+     * @param effect  The special condition to apply.
+     */
+    public void applyStatus(CardInstance pokemon, StatusEffect effect) {
+<span class="fc" id="L34">        pokemon.applyStatus(effect);</span>
+<span class="fc" id="L35">    }</span>
+
+    /**
+     * Removes a specific special condition from the specified Pokémon.
+     *
+     * @param pokemon The target Pokémon instance.
+     * @param effect  The special condition to remove.
+     */
+    public void removeStatus(CardInstance pokemon, StatusEffect effect) {
+<span class="fc" id="L44">        pokemon.removeStatus(effect);</span>
+<span class="fc" id="L45">    }</span>
+
+    /**
+     * Clears all special conditions from the specified Pokémon (e.g. upon retreat or evolution).
+     *
+     * @param pokemon The target Pokémon instance.
+     */
+    public void clearAllStatus(CardInstance pokemon) {
+<span class="fc" id="L53">        pokemon.clearAllStatus();</span>
+<span class="fc" id="L54">    }</span>
+
+    /**
+     * Executes the inter-turn processing of special conditions in the official order:
+     * (1) Envenenado -&gt; (2) Quemado -&gt; (3) Dormido -&gt; (4) Paralizado.
+     * Evaluates coin tosses and applies appropriate damage counters or condition removals.
+     *
+     * @param pokemon The active Pokémon instance to process.
+     */
+    public void processBetweenTurns(CardInstance pokemon) {
+<span class="fc" id="L64">        processBetweenTurns(pokemon, null, &quot;&quot;);</span>
+<span class="fc" id="L65">    }</span>
+
+    /**
+     * Executes the inter-turn processing of special conditions with detailed logging.
+     *
+     * @param pokemon  The active Pokémon instance to process.
+     * @param board    The board state where logs will be appended.
+     * @param username The owner username of the active Pokémon.
+     */
+    public void processBetweenTurns(CardInstance pokemon, BoardState board, String username) {
+<span class="fc bfc" id="L75" title="All 2 branches covered.">        if (pokemon == null) {</span>
+<span class="fc" id="L76">            return;</span>
+        }
+
+        // Processing order: (1) Poison -&gt; (2) Burn -&gt; (3) Sleep -&gt; (4) Paralysis
+
+        // 1. Poison
+<span class="fc bfc" id="L82" title="All 2 branches covered.">        if (pokemon.hasStatus(StatusEffect.POISON)) {</span>
+<span class="fc" id="L83">            pokemon.addDamageCounters(1); // 1 counter = 10 damage</span>
+<span class="fc bfc" id="L84" title="All 2 branches covered.">            if (board != null) {</span>
+<span class="fc" id="L85">                board.addLog(&quot;¡&quot; + pokemon.getTemplate().name() + &quot; de &quot; + username + &quot; recibe 10 puntos de daño por Envenenamiento entre turnos!&quot;);</span>
+            }
+        }
+
+        // 2. Burn
+<span class="fc bfc" id="L90" title="All 2 branches covered.">        if (pokemon.hasStatus(StatusEffect.BURN)) {</span>
+<span class="fc bfc" id="L91" title="All 2 branches covered.">            if (board != null) {</span>
+<span class="fc" id="L92">                board.addLog(&quot;Chequeando Quemadura para &quot; + pokemon.getTemplate().name() + &quot; de &quot; + username + &quot;. Lanzando moneda...&quot;);</span>
+            }
+<span class="fc" id="L94">            boolean coinFlip = coinService.flip();</span>
+<span class="fc bfc" id="L95" title="All 2 branches covered.">            if (board != null) {</span>
+<span class="fc" id="L96">                String ownerId = &quot;&quot;;</span>
+<span class="fc bfc" id="L97" title="All 2 branches covered.">                if (board.getPlayer1().getActivePokemon() == pokemon) {</span>
+<span class="fc" id="L98">                    ownerId = board.getPlayer1().getPlayerId();</span>
+<span class="fc bfc" id="L99" title="All 2 branches covered.">                } else if (board.getPlayer2().getActivePokemon() == pokemon) {</span>
+<span class="fc" id="L100">                    ownerId = board.getPlayer2().getPlayerId();</span>
+                }
+<span class="fc" id="L102">                board.setLastCoinFlip(new CoinFlipResult(ownerId, &quot;BURN_CHECK&quot;, coinFlip, System.currentTimeMillis()));</span>
+            }
+<span class="fc bfc" id="L104" title="All 2 branches covered.">            if (!coinFlip) { // Cruz (tails) -&gt; receives 2 damage counters</span>
+<span class="fc" id="L105">                pokemon.addDamageCounters(2);</span>
+<span class="fc bfc" id="L106" title="All 2 branches covered.">                if (board != null) {</span>
+<span class="fc" id="L107">                    board.addLog(&quot;Cruz! &quot; + pokemon.getTemplate().name() + &quot; recibe 20 puntos de daño por Quemadura.&quot;);</span>
+                }
+            } else {
+<span class="fc bfc" id="L110" title="All 2 branches covered.">                if (board != null) {</span>
+<span class="fc" id="L111">                    board.addLog(&quot;Cara! No recibe daño por Quemadura.&quot;);</span>
+                }
+            }
+        }
+
+        // 3. Sleep
+<span class="fc bfc" id="L117" title="All 2 branches covered.">        if (pokemon.hasStatus(StatusEffect.SLEEP)) {</span>
+<span class="fc bfc" id="L118" title="All 2 branches covered.">            if (board != null) {</span>
+<span class="fc" id="L119">                board.addLog(&quot;Chequeando si &quot; + pokemon.getTemplate().name() + &quot; de &quot; + username + &quot; se despierta. Lanzando moneda...&quot;);</span>
+            }
+<span class="fc" id="L121">            boolean coinFlip = coinService.flip();</span>
+<span class="fc bfc" id="L122" title="All 2 branches covered.">            if (board != null) {</span>
+<span class="fc" id="L123">                String ownerId = &quot;&quot;;</span>
+<span class="fc bfc" id="L124" title="All 2 branches covered.">                if (board.getPlayer1().getActivePokemon() == pokemon) {</span>
+<span class="fc" id="L125">                    ownerId = board.getPlayer1().getPlayerId();</span>
+<span class="fc bfc" id="L126" title="All 2 branches covered.">                } else if (board.getPlayer2().getActivePokemon() == pokemon) {</span>
+<span class="fc" id="L127">                    ownerId = board.getPlayer2().getPlayerId();</span>
+                }
+<span class="fc" id="L129">                board.setLastCoinFlip(new CoinFlipResult(ownerId, &quot;SLEEP_CHECK&quot;, coinFlip, System.currentTimeMillis()));</span>
+            }
+<span class="fc bfc" id="L131" title="All 2 branches covered.">            if (coinFlip) { // Cara (heads) -&gt; wakes up</span>
+<span class="fc" id="L132">                pokemon.removeStatus(StatusEffect.SLEEP);</span>
+<span class="fc bfc" id="L133" title="All 2 branches covered.">                if (board != null) {</span>
+<span class="fc" id="L134">                    board.addLog(&quot;Cara! &quot; + pokemon.getTemplate().name() + &quot; se ha despertado.&quot;);</span>
+                }
+            } else {
+<span class="fc bfc" id="L137" title="All 2 branches covered.">                if (board != null) {</span>
+<span class="fc" id="L138">                    board.addLog(&quot;Cruz! &quot; + pokemon.getTemplate().name() + &quot; sigue Dormido.&quot;);</span>
+                }
+            }
+        }
+
+
+        // 4. Paralysis
+<span class="fc bfc" id="L145" title="All 2 branches covered.">        if (pokemon.hasStatus(StatusEffect.PARALYSIS)) {</span>
+            // Cured automatically between turns at the end of the turn it was paralyzed
+<span class="fc" id="L147">            pokemon.removeStatus(StatusEffect.PARALYSIS);</span>
+<span class="fc bfc" id="L148" title="All 2 branches covered.">            if (board != null) {</span>
+<span class="fc" id="L149">                board.addLog(pokemon.getTemplate().name() + &quot; de &quot; + username + &quot; se recuperó de la Parálisis.&quot;);</span>
+            }
+        }
+<span class="fc" id="L152">    }</span>
+}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

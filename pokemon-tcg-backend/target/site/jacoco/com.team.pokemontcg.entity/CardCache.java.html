@@ -1,0 +1,200 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CardCache.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">pokemon-tcg-backend</a> &gt; <a href="index.source.html" class="el_package">com.team.pokemontcg.entity</a> &gt; <span class="el_source">CardCache.java</span></div><h1>CardCache.java</h1><pre class="source lang-java linenums">package com.team.pokemontcg.entity;
+
+import jakarta.persistence.*;
+import java.time.LocalDateTime;
+
+@Entity
+@Table(name = &quot;card_cache&quot;)
+public class CardCache {
+
+    @Id
+    @Column(length = 50)
+    private String id;
+
+    @Column(nullable = false, length = 100)
+    private String name;
+
+    @Column(nullable = false, length = 20)
+    private String supertype;
+
+    @Column(length = 100)
+    private String subtypes;
+
+    private int hp;
+
+    @Column(length = 50)
+    private String types;
+
+    @Column(name = &quot;weakness_type&quot;, length = 50)
+    private String weaknessType;
+
+<span class="fc" id="L31">    @Column(name = &quot;weakness_multiplier&quot;)</span>
+    private int weaknessMultiplier = 2;
+
+    @Column(name = &quot;resistance_type&quot;, length = 50)
+    private String resistanceType;
+
+<span class="fc" id="L37">    @Column(name = &quot;resistance_value&quot;)</span>
+    private int resistanceValue = 0;
+
+    @Lob
+    @Column(name = &quot;retreat_cost_json&quot;)
+    private String retreatCostJson;
+
+    @Lob
+    @Column(name = &quot;attacks_json&quot;)
+    private String attacksJson;
+
+    @Column(name = &quot;trainer_effect_strategy_id&quot;, length = 50)
+    private String trainerEffectStrategyId;
+
+    @Column(name = &quot;image_url&quot;)
+    private String imageUrl;
+
+<span class="fc" id="L54">    @Column(name = &quot;cached_at&quot;)</span>
+<span class="fc" id="L55">    private LocalDateTime cachedAt = LocalDateTime.now();</span>
+
+<span class="fc" id="L57">    public CardCache() {</span>
+<span class="fc" id="L58">    }</span>
+
+    public CardCache(String id, String name, String supertype, String subtypes, int hp, String types,
+            String weaknessType, int weaknessMultiplier, String resistanceType, int resistanceValue,
+<span class="fc" id="L62">            String retreatCostJson, String attacks_json, String trainerEffectStrategyId, String imageUrl) {</span>
+<span class="fc" id="L63">        this.id = id;</span>
+<span class="fc" id="L64">        this.name = name;</span>
+<span class="fc" id="L65">        this.supertype = supertype;</span>
+<span class="fc" id="L66">        this.subtypes = subtypes;</span>
+<span class="fc" id="L67">        this.hp = hp;</span>
+<span class="fc" id="L68">        this.types = types;</span>
+<span class="fc" id="L69">        this.weaknessType = weaknessType;</span>
+<span class="fc" id="L70">        this.weaknessMultiplier = weaknessMultiplier;</span>
+<span class="fc" id="L71">        this.resistanceType = resistanceType;</span>
+<span class="fc" id="L72">        this.resistanceValue = resistanceValue;</span>
+<span class="fc" id="L73">        this.retreatCostJson = retreatCostJson;</span>
+<span class="fc" id="L74">        this.attacksJson = attacks_json;</span>
+<span class="fc" id="L75">        this.trainerEffectStrategyId = trainerEffectStrategyId;</span>
+<span class="fc" id="L76">        this.imageUrl = imageUrl;</span>
+<span class="fc" id="L77">        this.cachedAt = LocalDateTime.now();</span>
+<span class="fc" id="L78">    }</span>
+
+    public String getId() {
+<span class="fc" id="L81">        return id;</span>
+    }
+
+    public void setId(String id) {
+<span class="nc" id="L85">        this.id = id;</span>
+<span class="nc" id="L86">    }</span>
+
+    public String getName() {
+<span class="fc" id="L89">        return name;</span>
+    }
+
+    public void setName(String name) {
+<span class="nc" id="L93">        this.name = name;</span>
+<span class="nc" id="L94">    }</span>
+
+    public String getSupertype() {
+<span class="fc" id="L97">        return supertype;</span>
+    }
+
+    public void setSupertype(String supertype) {
+<span class="nc" id="L101">        this.supertype = supertype;</span>
+<span class="nc" id="L102">    }</span>
+
+    public String getSubtypes() {
+<span class="fc" id="L105">        return subtypes;</span>
+    }
+
+    public void setSubtypes(String subtypes) {
+<span class="nc" id="L109">        this.subtypes = subtypes;</span>
+<span class="nc" id="L110">    }</span>
+
+    public int getHp() {
+<span class="fc" id="L113">        return hp;</span>
+    }
+
+    public void setHp(int hp) {
+<span class="nc" id="L117">        this.hp = hp;</span>
+<span class="nc" id="L118">    }</span>
+
+    public String getTypes() {
+<span class="fc" id="L121">        return types;</span>
+    }
+
+    public void setTypes(String types) {
+<span class="nc" id="L125">        this.types = types;</span>
+<span class="nc" id="L126">    }</span>
+
+    public String getWeaknessType() {
+<span class="fc" id="L129">        return weaknessType;</span>
+    }
+
+    public void setWeaknessType(String weaknessType) {
+<span class="nc" id="L133">        this.weaknessType = weaknessType;</span>
+<span class="nc" id="L134">    }</span>
+
+    public int getWeaknessMultiplier() {
+<span class="fc" id="L137">        return weaknessMultiplier;</span>
+    }
+
+    public void setWeaknessMultiplier(int weaknessMultiplier) {
+<span class="nc" id="L141">        this.weaknessMultiplier = weaknessMultiplier;</span>
+<span class="nc" id="L142">    }</span>
+
+    public String getResistanceType() {
+<span class="fc" id="L145">        return resistanceType;</span>
+    }
+
+    public void setResistanceType(String resistanceType) {
+<span class="nc" id="L149">        this.resistanceType = resistanceType;</span>
+<span class="nc" id="L150">    }</span>
+
+    public int getResistanceValue() {
+<span class="fc" id="L153">        return resistanceValue;</span>
+    }
+
+    public void setResistanceValue(int resistanceValue) {
+<span class="nc" id="L157">        this.resistanceValue = resistanceValue;</span>
+<span class="nc" id="L158">    }</span>
+
+    public String getRetreatCostJson() {
+<span class="fc" id="L161">        return retreatCostJson;</span>
+    }
+
+    public void setRetreatCostJson(String retreatCostJson) {
+<span class="nc" id="L165">        this.retreatCostJson = retreatCostJson;</span>
+<span class="nc" id="L166">    }</span>
+
+    public String getAttacksJson() {
+<span class="fc" id="L169">        return attacksJson;</span>
+    }
+
+    public void setAttacksJson(String attacksJson) {
+<span class="nc" id="L173">        this.attacksJson = attacksJson;</span>
+<span class="nc" id="L174">    }</span>
+
+    public String getTrainerEffectStrategyId() {
+<span class="fc" id="L177">        return trainerEffectStrategyId;</span>
+    }
+
+    public void setTrainerEffectStrategyId(String trainerEffectStrategyId) {
+<span class="nc" id="L181">        this.trainerEffectStrategyId = trainerEffectStrategyId;</span>
+<span class="nc" id="L182">    }</span>
+
+    public String getImageUrl() {
+<span class="fc" id="L185">        return imageUrl;</span>
+    }
+
+    public void setImageUrl(String imageUrl) {
+<span class="nc" id="L189">        this.imageUrl = imageUrl;</span>
+<span class="nc" id="L190">    }</span>
+
+    public LocalDateTime getCachedAt() {
+<span class="nc" id="L193">        return cachedAt;</span>
+    }
+
+    public void setCachedAt(LocalDateTime cachedAt) {
+<span class="nc" id="L197">        this.cachedAt = cachedAt;</span>
+<span class="nc" id="L198">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

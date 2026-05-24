@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DeckService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">pokemon-tcg-backend</a> &gt; <a href="index.source.html" class="el_package">com.team.pokemontcg.service</a> &gt; <span class="el_source">DeckService.java</span></div><h1>DeckService.java</h1><pre class="source lang-java linenums">package com.team.pokemontcg.service;
+
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.team.pokemontcg.dto.DeckRequest;
+import com.team.pokemontcg.dto.DeckResponse;
+import com.team.pokemontcg.engine.model.CardTemplate;
+import com.team.pokemontcg.entity.Deck;
+import com.team.pokemontcg.entity.User;
+import com.team.pokemontcg.repository.DeckRepository;
+import com.team.pokemontcg.repository.UserRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.*;
+
+@Service
+public class DeckService {
+
+    private final DeckRepository deckRepository;
+    private final CardService cardService;
+    private final UserRepository userRepository;
+<span class="fc" id="L23">    private final ObjectMapper objectMapper = new ObjectMapper();</span>
+
+<span class="fc" id="L25">    public DeckService(DeckRepository deckRepository, CardService cardService, UserRepository userRepository) {</span>
+<span class="fc" id="L26">        this.deckRepository = deckRepository;</span>
+<span class="fc" id="L27">        this.cardService = cardService;</span>
+<span class="fc" id="L28">        this.userRepository = userRepository;</span>
+<span class="fc" id="L29">    }</span>
+
+    @Transactional
+    public DeckResponse createDeck(DeckRequest request, String currentUsername) {
+<span class="fc" id="L33">        User user = userRepository.findByUsername(currentUsername)</span>
+<span class="pc" id="L34">                .orElseThrow(() -&gt; new IllegalArgumentException(&quot;Usuario no autenticado&quot;));</span>
+<span class="fc bfc" id="L35" title="All 2 branches covered.">        if (!request.userId().equals(user.getId())) {</span>
+<span class="fc" id="L36">            throw new IllegalArgumentException(&quot;Acceso no autorizado&quot;);</span>
+        }
+
+        // Resolve card templates first
+<span class="fc" id="L40">        List&lt;CardTemplate&gt; cards = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L41">        List&lt;String&gt; errors = new ArrayList&lt;&gt;();</span>
+
+<span class="fc" id="L43">        java.util.Map&lt;String, CardTemplate&gt; cardMap = cardService.getCardsByIds(request.cardIds());</span>
+<span class="fc bfc" id="L44" title="All 2 branches covered.">        for (String id : request.cardIds()) {</span>
+<span class="fc" id="L45">            CardTemplate template = cardMap.get(id);</span>
+<span class="pc bpc" id="L46" title="1 of 2 branches missed.">            if (template != null) {</span>
+<span class="fc" id="L47">                cards.add(template);</span>
+            } else {
+<span class="nc" id="L49">                errors.add(&quot;La carta con ID: &quot; + id + &quot; no existe&quot;);</span>
+            }
+<span class="fc" id="L51">        }</span>
+
+        // Validate the deck
+<span class="fc" id="L54">        validateDeck(cards, errors);</span>
+
+<span class="fc" id="L56">        String id = UUID.randomUUID().toString();</span>
+        String json;
+        try {
+<span class="fc" id="L59">            json = objectMapper.writeValueAsString(request.cardIds());</span>
+<span class="nc" id="L60">        } catch (Exception e) {</span>
+<span class="nc" id="L61">            throw new RuntimeException(&quot;Error guardando el mazo&quot;);</span>
+<span class="fc" id="L62">        }</span>
+
+<span class="fc" id="L64">        Deck deck = new Deck(id, request.userId(), request.name(), json);</span>
+<span class="fc" id="L65">        Deck saved = deckRepository.save(deck);</span>
+
+<span class="fc" id="L67">        return new DeckResponse(saved.getId(), saved.getUserId(), saved.getName(), cards, errors.isEmpty(), errors);</span>
+    }
+
+    @Transactional(readOnly = true)
+    public List&lt;DeckResponse&gt; getUserDecks(String userId, String currentUsername) {
+<span class="fc" id="L72">        User user = userRepository.findByUsername(currentUsername)</span>
+<span class="pc" id="L73">                .orElseThrow(() -&gt; new IllegalArgumentException(&quot;Usuario no autenticado&quot;));</span>
+<span class="fc bfc" id="L74" title="All 2 branches covered.">        if (!userId.equals(user.getId())) {</span>
+<span class="fc" id="L75">            throw new IllegalArgumentException(&quot;Acceso no autorizado&quot;);</span>
+        }
+
+<span class="fc" id="L78">        List&lt;Deck&gt; decks = deckRepository.findByUserId(userId);</span>
+<span class="fc" id="L79">        List&lt;DeckResponse&gt; responses = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L80" title="All 2 branches covered.">        for (Deck deck : decks) {</span>
+<span class="fc" id="L81">            responses.add(mapToResponse(deck));</span>
+<span class="fc" id="L82">        }</span>
+<span class="fc" id="L83">        return responses;</span>
+    }
+
+    @Transactional(readOnly = true)
+    public DeckResponse getDeck(String deckId, String currentUsername) {
+<span class="fc" id="L88">        Deck deck = deckRepository.findById(deckId)</span>
+<span class="pc" id="L89">                .orElseThrow(() -&gt; new IllegalArgumentException(&quot;Mazo no encontrado&quot;));</span>
+<span class="fc" id="L90">        User user = userRepository.findByUsername(currentUsername)</span>
+<span class="pc" id="L91">                .orElseThrow(() -&gt; new IllegalArgumentException(&quot;Usuario no autenticado&quot;));</span>
+<span class="fc bfc" id="L92" title="All 2 branches covered.">        if (!deck.getUserId().equals(user.getId())) {</span>
+<span class="fc" id="L93">            throw new IllegalArgumentException(&quot;Acceso no autorizado&quot;);</span>
+        }
+<span class="fc" id="L95">        return mapToResponse(deck);</span>
+    }
+
+    @Transactional
+    public void deleteDeck(String deckId, String currentUsername) {
+<span class="fc" id="L100">        Deck deck = deckRepository.findById(deckId)</span>
+<span class="pc" id="L101">                .orElseThrow(() -&gt; new IllegalArgumentException(&quot;Mazo no encontrado&quot;));</span>
+<span class="fc" id="L102">        User user = userRepository.findByUsername(currentUsername)</span>
+<span class="pc" id="L103">                .orElseThrow(() -&gt; new IllegalArgumentException(&quot;Usuario no autenticado&quot;));</span>
+<span class="pc bpc" id="L104" title="1 of 2 branches missed.">        if (!deck.getUserId().equals(user.getId())) {</span>
+<span class="nc" id="L105">            throw new IllegalArgumentException(&quot;Acceso no autorizado&quot;);</span>
+        }
+<span class="fc" id="L107">        deckRepository.delete(deck);</span>
+<span class="fc" id="L108">    }</span>
+
+    private void validateDeck(List&lt;CardTemplate&gt; cards, List&lt;String&gt; errors) {
+        // Rule 1: Exactly 60 cards
+<span class="fc bfc" id="L112" title="All 2 branches covered.">        if (cards.size() != 60) {</span>
+<span class="fc" id="L113">            errors.add(&quot;El mazo debe contener exactamente 60 cartas (tienes: &quot; + cards.size() + &quot;)&quot;);</span>
+        }
+
+        // Rule 2: At least 1 Basic Pokemon
+<span class="fc" id="L117">        boolean hasBasicPokemon = cards.stream()</span>
+<span class="fc" id="L118">                .anyMatch(CardTemplate::isBasicPokemon);</span>
+<span class="pc bpc" id="L119" title="1 of 2 branches missed.">        if (!hasBasicPokemon) {</span>
+<span class="nc" id="L120">            errors.add(&quot;El mazo debe contener al menos 1 Pokémon Básico&quot;);</span>
+        }
+
+        // Rule 3: Max 4 copies with the same name (except basic Energies)
+<span class="fc" id="L124">        Map&lt;String, Integer&gt; cardNameCounts = new HashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L125" title="All 2 branches covered.">        for (CardTemplate card : cards) {</span>
+            // Basic energy templates are exempt from the 4-copy rule
+<span class="pc bpc" id="L127" title="1 of 4 branches missed.">            if (card.isEnergy() &amp;&amp; card.isBasicEnergy()) {</span>
+<span class="fc" id="L128">                continue;</span>
+            }
+<span class="fc" id="L130">            cardNameCounts.put(card.name(), cardNameCounts.getOrDefault(card.name(), 0) + 1);</span>
+<span class="fc" id="L131">        }</span>
+
+<span class="fc bfc" id="L133" title="All 2 branches covered.">        for (Map.Entry&lt;String, Integer&gt; entry : cardNameCounts.entrySet()) {</span>
+<span class="pc bpc" id="L134" title="1 of 2 branches missed.">            if (entry.getValue() &gt; 4) {</span>
+<span class="nc" id="L135">                errors.add(&quot;Posees &quot; + entry.getValue() + &quot; copias de \&quot;&quot; + entry.getKey() + &quot;\&quot; (máximo permitido: 4)&quot;);</span>
+            }
+<span class="fc" id="L137">        }</span>
+
+        // Removed Rule 4: Max 1 ACE SPEC card (not applicable for XY1)
+<span class="fc" id="L140">    }</span>
+
+    private DeckResponse mapToResponse(Deck deck) {
+        List&lt;String&gt; cardIds;
+        try {
+<span class="fc" id="L145">            cardIds = objectMapper.readValue(deck.getCardIdsJson(), new TypeReference&lt;List&lt;String&gt;&gt;() {});</span>
+<span class="nc" id="L146">        } catch (Exception e) {</span>
+<span class="nc" id="L147">            cardIds = Collections.emptyList();</span>
+<span class="fc" id="L148">        }</span>
+
+<span class="fc" id="L150">        List&lt;CardTemplate&gt; cards = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L151">        List&lt;String&gt; errors = new ArrayList&lt;&gt;();</span>
+
+<span class="fc" id="L153">        java.util.Map&lt;String, CardTemplate&gt; cardMap = cardService.getCardsByIds(cardIds);</span>
+<span class="fc bfc" id="L154" title="All 2 branches covered.">        for (String id : cardIds) {</span>
+<span class="fc" id="L155">            CardTemplate template = cardMap.get(id);</span>
+<span class="pc bpc" id="L156" title="1 of 2 branches missed.">            if (template != null) {</span>
+<span class="fc" id="L157">                cards.add(template);</span>
+            } else {
+<span class="nc" id="L159">                errors.add(&quot;La carta con ID: &quot; + id + &quot; no existe en la base de datos&quot;);</span>
+            }
+<span class="fc" id="L161">        }</span>
+
+<span class="fc" id="L163">        validateDeck(cards, errors);</span>
+
+<span class="fc" id="L165">        return new DeckResponse(deck.getId(), deck.getUserId(), deck.getName(), cards, errors.isEmpty(), errors);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

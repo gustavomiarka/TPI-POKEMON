@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: com.team.pokemontcg.engine.trainer.TrainerCardEffectTests
+-------------------------------------------------------------------------------
+Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.085 s -- in com.team.pokemontcg.engine.trainer.TrainerCardEffectTests

@@ -1,0 +1,627 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BotService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">pokemon-tcg-backend</a> &gt; <a href="index.source.html" class="el_package">com.team.pokemontcg.service</a> &gt; <span class="el_source">BotService.java</span></div><h1>BotService.java</h1><pre class="source lang-java linenums">package com.team.pokemontcg.service;
+
+import com.team.pokemontcg.dto.GameActionRequest;
+import com.team.pokemontcg.engine.model.*;
+import com.team.pokemontcg.entity.BotMemory;
+import com.team.pokemontcg.repository.BotMemoryRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.scheduling.annotation.Async;
+import org.springframework.stereotype.Service;
+
+import java.security.SecureRandom;
+import java.util.*;
+import java.util.stream.Collectors;
+
+/**
+ * Service representing the AI Bot controller for Pokemon TCG Digital.
+ * Implements three difficulty levels: Easy, Medium, and Hard (AI/Learning based).
+ * Fully developed and documented in English as per rules.
+ */
+@Service
+public class BotService {
+
+<span class="fc" id="L24">    private static final Logger log = LoggerFactory.getLogger(BotService.class);</span>
+    private final BotMemoryRepository botMemoryRepository;
+<span class="fc" id="L26">    private final SecureRandom random = new SecureRandom();</span>
+
+    // Default weight parameters for the Hard Bot heuristic function
+    private static final double DEFAULT_PRIZE_WEIGHT_BOT = 150.0;
+    private static final double DEFAULT_PRIZE_WEIGHT_PLAYER = 150.0;
+    private static final double DEFAULT_HP_WEIGHT_BOT = 2.0;
+    private static final double DEFAULT_HP_WEIGHT_PLAYER = 1.5;
+    private static final double DEFAULT_ENERGY_WEIGHT_BOT = 10.0;
+
+<span class="fc" id="L35">    public BotService(BotMemoryRepository botMemoryRepository) {</span>
+<span class="fc" id="L36">        this.botMemoryRepository = botMemoryRepository;</span>
+<span class="fc" id="L37">    }</span>
+
+    /**
+     * Computes the next logical action for the Bot based on current board state and difficulty.
+     * Returns null if no action is needed or possible.
+     */
+    public GameActionRequest computeNextAction(BoardState board, String botPlayerId, String difficulty) {
+<span class="fc" id="L44">        List&lt;BotMemory&gt; preloadedMemories = Collections.emptyList();</span>
+<span class="fc bfc" id="L45" title="All 2 branches covered.">        if (&quot;HARD&quot;.equalsIgnoreCase(difficulty)) {</span>
+<span class="fc" id="L46">            PlayerState opponent = board.getOpponentState(botPlayerId);</span>
+<span class="pc bpc" id="L47" title="1 of 2 branches missed.">            if (opponent != null) {</span>
+<span class="fc" id="L48">                preloadedMemories = botMemoryRepository.findByUserId(opponent.getPlayerId());</span>
+            }
+        }
+
+<span class="fc" id="L52">        synchronized (board) {</span>
+<span class="fc" id="L53">            PlayerState botPlayer = board.getPlayerState(botPlayerId);</span>
+<span class="fc" id="L54">            PlayerState opponentPlayer = board.getOpponentState(botPlayerId);</span>
+
+<span class="pc bpc" id="L56" title="1 of 4 branches missed.">            if (botPlayer == null || opponentPlayer == null) {</span>
+<span class="fc" id="L57">                return null;</span>
+            }
+
+            // --- 1. SETUP PHASE ---
+<span class="fc bfc" id="L61" title="All 2 branches covered.">            if (board.getStatus() == GameStatus.SETUP) {</span>
+                // If active pokemon is not selected, select one or declare mulligan
+<span class="fc bfc" id="L63" title="All 2 branches covered.">                if (botPlayer.getActivePokemon() == null) {</span>
+<span class="fc" id="L64">                    List&lt;CardInstance&gt; basics = botPlayer.getHand().stream()</span>
+<span class="fc" id="L65">                            .filter(c -&gt; c.getTemplate().isBasicPokemon())</span>
+<span class="fc" id="L66">                            .collect(Collectors.toList());</span>
+
+<span class="fc bfc" id="L68" title="All 2 branches covered.">                    if (basics.isEmpty()) {</span>
+<span class="fc" id="L69">                        log.info(&quot;Bot {} has no basics in hand. Declaring Mulligan.&quot;, botPlayerId);</span>
+<span class="fc" id="L70">                        return new GameActionRequest(&quot;DECLARE_MULLIGAN&quot;, botPlayerId, null, null, null);</span>
+                    }
+
+                    // Select basic pokemon
+                    CardInstance chosenBasic;
+<span class="fc bfc" id="L75" title="All 2 branches covered.">                    if (&quot;EASY&quot;.equalsIgnoreCase(difficulty)) {</span>
+<span class="fc" id="L76">                        chosenBasic = basics.get(0);</span>
+                    } else {
+                        // Medium/Hard: Select basic with highest HP
+<span class="fc" id="L79">                        chosenBasic = basics.stream()</span>
+<span class="fc" id="L80">                                .max(Comparator.comparingInt(c -&gt; c.getTemplate().hp()))</span>
+<span class="fc" id="L81">                                .orElse(basics.get(0));</span>
+                    }
+<span class="fc" id="L83">                    log.info(&quot;Bot {} selecting active Pokémon: {}&quot;, botPlayerId, chosenBasic.getTemplate().name());</span>
+<span class="fc" id="L84">                    return new GameActionRequest(&quot;SELECT_ACTIVE&quot;, botPlayerId, chosenBasic.getInstanceId(), null, null);</span>
+                }
+
+                // If active Pokémon is set, check if bot can draw extra card due to opponent mulligans
+<span class="fc" id="L88">                int opponentMulligans = opponentPlayer.getMulliganCount();</span>
+<span class="fc" id="L89">                int myMulligans = botPlayer.getMulliganCount();</span>
+<span class="pc bpc" id="L90" title="1 of 2 branches missed.">                if (opponentMulligans &gt; myMulligans) {</span>
+<span class="fc" id="L91">                    log.info(&quot;Bot {} drawing mulligan card due to opponent's extra mulligans.&quot;, botPlayerId);</span>
+<span class="fc" id="L92">                    return new GameActionRequest(&quot;DRAW_MULLIGAN_CARD&quot;, botPlayerId, null, null, null);</span>
+                }
+
+<span class="nc" id="L95">                return null; // Setup complete for bot, waiting for player</span>
+            }
+
+            // --- 2. ACTIVE COMBAT STATE: KO REPLACEMENT CHECK ---
+<span class="pc bpc" id="L99" title="1 of 4 branches missed.">            if (board.getStatus() == GameStatus.ACTIVE &amp;&amp; botPlayer.getActivePokemon() == null) {</span>
+<span class="fc bfc" id="L100" title="All 2 branches covered.">                if (!botPlayer.getBench().isEmpty()) {</span>
+                    CardInstance chosenBench;
+<span class="fc bfc" id="L102" title="All 2 branches covered.">                    if (&quot;EASY&quot;.equalsIgnoreCase(difficulty)) {</span>
+<span class="fc" id="L103">                        chosenBench = botPlayer.getBench().get(0);</span>
+                    } else {
+                        // Medium/Hard: Select the bench Pokémon with the highest remaining HP
+<span class="fc" id="L106">                        chosenBench = botPlayer.getBench().stream()</span>
+<span class="fc" id="L107">                                .max(Comparator.comparingInt(CardInstance::getRemainingHP))</span>
+<span class="fc" id="L108">                                .orElse(botPlayer.getBench().get(0));</span>
+                    }
+<span class="fc" id="L110">                    log.info(&quot;Bot {} replacing knocked-out active Pokémon with bench Pokémon: {}&quot;, </span>
+<span class="fc" id="L111">                            botPlayerId, chosenBench.getTemplate().name());</span>
+<span class="fc" id="L112">                    return new GameActionRequest(&quot;SELECT_ACTIVE&quot;, botPlayerId, chosenBench.getInstanceId(), null, null);</span>
+                }
+            }
+
+            // --- 3. ACTIVE COMBAT TURN ---
+<span class="pc bpc" id="L117" title="1 of 4 branches missed.">            if (board.getStatus() != GameStatus.ACTIVE || !board.getCurrentTurnOwnerId().equals(botPlayerId)) {</span>
+<span class="fc" id="L118">                return null; // Not bot's active turn</span>
+            }
+
+            // Turn is active, draw is handled automatically. Choose based on difficulty:
+<span class="fc bfc" id="L122" title="All 2 branches covered.">            if (&quot;EASY&quot;.equalsIgnoreCase(difficulty)) {</span>
+<span class="fc" id="L123">                return computeEasyAction(board, botPlayer, botPlayerId);</span>
+<span class="fc bfc" id="L124" title="All 2 branches covered.">            } else if (&quot;MEDIUM&quot;.equalsIgnoreCase(difficulty)) {</span>
+<span class="fc" id="L125">                return computeMediumAction(board, botPlayer, botPlayerId);</span>
+            } else {
+<span class="fc" id="L127">                return computeHardAction(board, botPlayer, opponentPlayer, botPlayerId, preloadedMemories);</span>
+            }
+        }
+    }
+
+    /**
+     * Easy Difficulty: Random movements.
+     */
+    private GameActionRequest computeEasyAction(BoardState board, PlayerState botPlayer, String botPlayerId) {
+        // 1. Can we attack? Attack first if satisfied
+<span class="fc" id="L137">        CardInstance active = botPlayer.getActivePokemon();</span>
+<span class="pc bpc" id="L138" title="1 of 2 branches missed.">        if (active != null) {</span>
+<span class="fc" id="L139">            List&lt;Attack&gt; usableAttacks = active.getTemplate().attacks().stream()</span>
+<span class="fc" id="L140">                    .filter(att -&gt; canSatisfyEnergyCost(active.getAttachedEnergies(), att.cost()))</span>
+<span class="fc" id="L141">                    .collect(Collectors.toList());</span>
+
+            // First turn restriction: player who goes first cannot attack on turn 1
+<span class="pc bpc" id="L144" title="1 of 4 branches missed.">            boolean canAttack = !(board.getTurnNumber() == 1 &amp;&amp; board.getPlayer1().getPlayerId().equals(botPlayerId));</span>
+<span class="pc bpc" id="L145" title="1 of 4 branches missed.">            if (canAttack &amp;&amp; !usableAttacks.isEmpty()) {</span>
+<span class="fc" id="L146">                Attack att = usableAttacks.get(random.nextInt(usableAttacks.size()));</span>
+<span class="fc" id="L147">                log.info(&quot;Bot Easy attacking with: {}&quot;, att.name());</span>
+<span class="fc" id="L148">                return new GameActionRequest(&quot;ATTACK&quot;, botPlayerId, null, null, att.name());</span>
+            }
+        }
+
+        // 2. Play basic pokemon to bench
+<span class="fc" id="L153">        List&lt;CardInstance&gt; handBasics = botPlayer.getHand().stream()</span>
+<span class="fc" id="L154">                .filter(c -&gt; c.getTemplate().isBasicPokemon())</span>
+<span class="fc" id="L155">                .collect(Collectors.toList());</span>
+<span class="pc bpc" id="L156" title="3 of 6 branches missed.">        if (!handBasics.isEmpty() &amp;&amp; botPlayer.getBench().size() &lt; 5 &amp;&amp; random.nextDouble() &lt; 0.7) {</span>
+<span class="nc" id="L157">            CardInstance basic = handBasics.get(random.nextInt(handBasics.size()));</span>
+<span class="nc" id="L158">            return new GameActionRequest(&quot;PLAY_POKEMON&quot;, botPlayerId, basic.getInstanceId(), null, null);</span>
+        }
+
+        // 3. Attach Energy (Max 1 per turn)
+<span class="pc bpc" id="L162" title="1 of 2 branches missed.">        if (!botPlayer.hasAttachedEnergyThisTurn()) {</span>
+<span class="fc" id="L163">            List&lt;CardInstance&gt; handEnergy = botPlayer.getHand().stream()</span>
+<span class="fc" id="L164">                    .filter(c -&gt; c.getTemplate().isEnergy())</span>
+<span class="fc" id="L165">                    .collect(Collectors.toList());</span>
+<span class="pc bpc" id="L166" title="3 of 4 branches missed.">            if (!handEnergy.isEmpty() &amp;&amp; random.nextDouble() &lt; 0.8) {</span>
+<span class="nc" id="L167">                CardInstance energy = handEnergy.get(random.nextInt(handEnergy.size()));</span>
+                // Find all Pokémon in play
+<span class="nc" id="L169">                List&lt;CardInstance&gt; targets = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L170" title="All 2 branches missed.">                if (botPlayer.getActivePokemon() != null) targets.add(botPlayer.getActivePokemon());</span>
+<span class="nc" id="L171">                targets.addAll(botPlayer.getBench());</span>
+<span class="nc bnc" id="L172" title="All 2 branches missed.">                if (!targets.isEmpty()) {</span>
+<span class="nc" id="L173">                    CardInstance target = targets.get(random.nextInt(targets.size()));</span>
+<span class="nc" id="L174">                    return new GameActionRequest(&quot;ATTACH_ENERGY&quot;, botPlayerId, energy.getInstanceId(), target.getInstanceId(), null);</span>
+                }
+            }
+        }
+
+        // 4. Default: End Turn
+<span class="fc" id="L180">        log.info(&quot;Bot Easy ending turn.&quot;);</span>
+<span class="fc" id="L181">        return new GameActionRequest(&quot;END_TURN&quot;, botPlayerId, null, null, null);</span>
+    }
+
+    /**
+     * Medium Difficulty: Defensive tactics, curatives, retreats.
+     */
+    private GameActionRequest computeMediumAction(BoardState board, PlayerState botPlayer, String botPlayerId) {
+<span class="fc" id="L188">        CardInstance active = botPlayer.getActivePokemon();</span>
+
+        // 1. Play basic Pokémon to bench to guarantee a backup
+<span class="fc" id="L191">        List&lt;CardInstance&gt; handBasics = botPlayer.getHand().stream()</span>
+<span class="fc" id="L192">                .filter(c -&gt; c.getTemplate().isBasicPokemon())</span>
+<span class="fc" id="L193">                .collect(Collectors.toList());</span>
+<span class="pc bpc" id="L194" title="1 of 4 branches missed.">        if (!handBasics.isEmpty() &amp;&amp; botPlayer.getBench().size() &lt; 5) {</span>
+<span class="fc" id="L195">            CardInstance basic = handBasics.stream()</span>
+<span class="pc" id="L196">                    .max(Comparator.comparingInt(c -&gt; c.getTemplate().hp()))</span>
+<span class="fc" id="L197">                    .orElse(handBasics.get(0));</span>
+<span class="fc" id="L198">            return new GameActionRequest(&quot;PLAY_POKEMON&quot;, botPlayerId, basic.getInstanceId(), null, null);</span>
+        }
+
+        // 2. Play curatives if needed (e.g. Potion Trainer)
+<span class="fc" id="L202">        List&lt;CardInstance&gt; handTrainers = botPlayer.getHand().stream()</span>
+<span class="fc" id="L203">                .filter(c -&gt; c.getTemplate().isTrainer())</span>
+<span class="fc" id="L204">                .collect(Collectors.toList());</span>
+<span class="fc" id="L205">        Optional&lt;CardInstance&gt; potionOpt = handTrainers.stream()</span>
+<span class="fc" id="L206">                .filter(c -&gt; &quot;Potion&quot;.equalsIgnoreCase(c.getTemplate().name()))</span>
+<span class="fc" id="L207">                .findFirst();</span>
+<span class="fc bfc" id="L208" title="All 2 branches covered.">        if (potionOpt.isPresent()) {</span>
+<span class="fc" id="L209">            CardInstance trainer = potionOpt.get();</span>
+            // Find a damaged Pokemon
+<span class="fc" id="L211">            List&lt;CardInstance&gt; damagedList = new ArrayList&lt;&gt;();</span>
+<span class="pc bpc" id="L212" title="2 of 4 branches missed.">            if (active != null &amp;&amp; active.getDamageCounters() &gt; 0) damagedList.add(active);</span>
+<span class="fc" id="L213">            botPlayer.getBench().stream()</span>
+<span class="pc bnc" id="L214" title="All 2 branches missed.">                    .filter(b -&gt; b.getDamageCounters() &gt; 0)</span>
+<span class="fc" id="L215">                    .forEach(damagedList::add);</span>
+
+<span class="pc bpc" id="L217" title="1 of 2 branches missed.">            if (!damagedList.isEmpty()) {</span>
+<span class="fc" id="L218">                CardInstance target = damagedList.stream()</span>
+<span class="fc" id="L219">                        .max(Comparator.comparingInt(CardInstance::getDamageCounters))</span>
+<span class="fc" id="L220">                        .get();</span>
+<span class="fc" id="L221">                return new GameActionRequest(&quot;PLAY_TRAINER&quot;, botPlayerId, trainer.getInstanceId(), target.getInstanceId(), null);</span>
+            }
+        }
+
+        // 3. Retreat strategic action (Active low HP and has bench backup)
+<span class="pc bpc" id="L226" title="3 of 8 branches missed.">        if (active != null &amp;&amp; active.getRemainingHP() &lt; (active.getHP() * 0.3) &amp;&amp; !botPlayer.getBench().isEmpty() &amp;&amp; !botPlayer.hasRetreatedThisTurn()) {</span>
+            // Check retreat cost satisfied
+<span class="fc" id="L228">            List&lt;EnergyCost&gt; cost = active.getTemplate().retreatCost();</span>
+<span class="pc bpc" id="L229" title="1 of 2 branches missed.">            int requiredAmount = cost != null ? cost.stream().mapToInt(EnergyCost::amount).sum() : 0;</span>
+<span class="pc bpc" id="L230" title="1 of 2 branches missed.">            if (active.getAttachedEnergies().size() &gt;= requiredAmount) {</span>
+                // Find healthiest bench Pokémon
+<span class="fc" id="L232">                CardInstance healthyBackup = botPlayer.getBench().stream()</span>
+<span class="fc" id="L233">                        .max(Comparator.comparingInt(CardInstance::getRemainingHP))</span>
+<span class="fc" id="L234">                        .get();</span>
+<span class="pc bpc" id="L235" title="1 of 2 branches missed.">                if (healthyBackup.getRemainingHP() &gt; (healthyBackup.getHP() * 0.5)) {</span>
+<span class="fc" id="L236">                    log.info(&quot;Bot Medium retreating low HP active Pokémon: {}&quot;, active.getTemplate().name());</span>
+<span class="fc" id="L237">                    return new GameActionRequest(&quot;RETREAT&quot;, botPlayerId, active.getInstanceId(), healthyBackup.getInstanceId(), null);</span>
+                }
+            }
+        }
+
+        // 4. Attach Energy wisely
+<span class="pc bpc" id="L243" title="1 of 2 branches missed.">        if (!botPlayer.hasAttachedEnergyThisTurn()) {</span>
+<span class="fc" id="L244">            List&lt;CardInstance&gt; handEnergy = botPlayer.getHand().stream()</span>
+<span class="fc" id="L245">                    .filter(c -&gt; c.getTemplate().isEnergy())</span>
+<span class="fc" id="L246">                    .collect(Collectors.toList());</span>
+<span class="fc bfc" id="L247" title="All 2 branches covered.">            if (!handEnergy.isEmpty()) {</span>
+<span class="fc" id="L248">                CardInstance energy = handEnergy.get(0);</span>
+<span class="fc" id="L249">                CardInstance target = active;</span>
+                // If active is full of energy, attach to healthiest backup
+<span class="pc bpc" id="L251" title="2 of 4 branches missed.">                if (active != null &amp;&amp; satisfiesAllAttacksCost(active)) {</span>
+<span class="nc" id="L252">                    target = botPlayer.getBench().stream()</span>
+<span class="nc" id="L253">                            .max(Comparator.comparingInt(CardInstance::getRemainingHP))</span>
+<span class="nc" id="L254">                            .orElse(active);</span>
+                }
+<span class="pc bpc" id="L256" title="1 of 2 branches missed.">                if (target != null) {</span>
+<span class="fc" id="L257">                    return new GameActionRequest(&quot;ATTACH_ENERGY&quot;, botPlayerId, energy.getInstanceId(), target.getInstanceId(), null);</span>
+                }
+            }
+        }
+
+        // 5. Attack if possible with highest damage
+<span class="pc bpc" id="L263" title="1 of 2 branches missed.">        if (active != null) {</span>
+<span class="fc" id="L264">            List&lt;Attack&gt; usableAttacks = active.getTemplate().attacks().stream()</span>
+<span class="fc" id="L265">                    .filter(att -&gt; canSatisfyEnergyCost(active.getAttachedEnergies(), att.cost()))</span>
+<span class="fc" id="L266">                    .collect(Collectors.toList());</span>
+
+<span class="pc bpc" id="L268" title="3 of 4 branches missed.">            boolean canAttack = !(board.getTurnNumber() == 1 &amp;&amp; board.getPlayer1().getPlayerId().equals(botPlayerId));</span>
+<span class="pc bpc" id="L269" title="2 of 4 branches missed.">            if (canAttack &amp;&amp; !usableAttacks.isEmpty()) {</span>
+<span class="fc" id="L270">                Attack bestAttack = usableAttacks.stream()</span>
+<span class="fc" id="L271">                        .max(Comparator.comparingInt(Attack::baseDamage))</span>
+<span class="fc" id="L272">                        .get();</span>
+<span class="fc" id="L273">                log.info(&quot;Bot Medium attacking with best damage: {}&quot;, bestAttack.name());</span>
+<span class="fc" id="L274">                return new GameActionRequest(&quot;ATTACK&quot;, botPlayerId, null, null, bestAttack.name());</span>
+            }
+        }
+
+        // 6. Default: End turn
+<span class="nc" id="L279">        log.info(&quot;Bot Medium ending turn.&quot;);</span>
+<span class="nc" id="L280">        return new GameActionRequest(&quot;END_TURN&quot;, botPlayerId, null, null, null);</span>
+    }
+
+    /**
+     * Hard Difficulty: Heuristic scores, dynamic learning adjustment, and Softmax action selection.
+     */
+    private GameActionRequest computeHardAction(BoardState board, PlayerState botPlayer, PlayerState opponentPlayer, String botPlayerId, List&lt;BotMemory&gt; memories) {
+        // A. Load opponent player's persistent playstyle memories
+<span class="fc" id="L288">        double opponentAggressiveness = getMetricValue(memories, &quot;AGGRESSIVENESS_INDEX&quot;, 0.5);</span>
+<span class="fc" id="L289">        double opponentEnergyHoarding = getMetricValue(memories, &quot;ENERGY_HOARDING_TENDENCY&quot;, 0.5);</span>
+
+        // B. Adapt heuristic weights based on opponent's profile
+<span class="fc" id="L292">        double prizeWeightBot = DEFAULT_PRIZE_WEIGHT_BOT;</span>
+<span class="fc" id="L293">        double prizeWeightPlayer = DEFAULT_PRIZE_WEIGHT_PLAYER;</span>
+<span class="fc" id="L294">        double hpWeightBot = DEFAULT_HP_WEIGHT_BOT;</span>
+<span class="fc" id="L295">        double hpWeightPlayer = DEFAULT_HP_WEIGHT_PLAYER;</span>
+
+<span class="fc bfc" id="L297" title="All 2 branches covered.">        if (opponentAggressiveness &gt; 0.7) {</span>
+            // Highly aggressive opponent -&gt; increase our own HP priority (defend and survive)
+<span class="fc" id="L299">            hpWeightBot = 3.5;</span>
+<span class="fc" id="L300">            hpWeightPlayer = 1.0;</span>
+        }
+<span class="fc bfc" id="L302" title="All 2 branches covered.">        if (opponentEnergyHoarding &gt; 0.7) {</span>
+            // Opponent stacks energy on bench -&gt; go ultra-aggressive to knock active down quickly
+<span class="fc" id="L304">            prizeWeightBot = 250.0;</span>
+        }
+
+        // C. Generate all possible actions
+<span class="fc" id="L308">        List&lt;GameActionRequest&gt; actions = new ArrayList&lt;&gt;();</span>
+
+        // Action 1: Attack (always considered if satisfaction criteria met)
+<span class="fc" id="L311">        CardInstance active = botPlayer.getActivePokemon();</span>
+<span class="pc bpc" id="L312" title="3 of 4 branches missed.">        boolean canAttack = !(board.getTurnNumber() == 1 &amp;&amp; board.getPlayer1().getPlayerId().equals(botPlayerId));</span>
+<span class="pc bpc" id="L313" title="2 of 4 branches missed.">        if (active != null &amp;&amp; canAttack) {</span>
+<span class="fc bfc" id="L314" title="All 2 branches covered.">            for (Attack att : active.getTemplate().attacks()) {</span>
+<span class="fc bfc" id="L315" title="All 2 branches covered.">                if (canSatisfyEnergyCost(active.getAttachedEnergies(), att.cost())) {</span>
+<span class="fc" id="L316">                    actions.add(new GameActionRequest(&quot;ATTACK&quot;, botPlayerId, null, null, att.name()));</span>
+                }
+<span class="fc" id="L318">            }</span>
+        }
+
+        // Action 2: Play Pokémon to Bench
+<span class="pc bpc" id="L322" title="1 of 2 branches missed.">        if (botPlayer.getBench().size() &lt; 5) {</span>
+<span class="fc bfc" id="L323" title="All 2 branches covered.">            for (CardInstance card : botPlayer.getHand()) {</span>
+<span class="fc bfc" id="L324" title="All 2 branches covered.">                if (card.getTemplate().isBasicPokemon()) {</span>
+<span class="fc" id="L325">                    actions.add(new GameActionRequest(&quot;PLAY_POKEMON&quot;, botPlayerId, card.getInstanceId(), null, null));</span>
+                }
+<span class="fc" id="L327">            }</span>
+        }
+
+        // Action 3: Attach Energy
+<span class="pc bpc" id="L331" title="1 of 2 branches missed.">        if (!botPlayer.hasAttachedEnergyThisTurn()) {</span>
+<span class="fc" id="L332">            List&lt;CardInstance&gt; handEnergy = botPlayer.getHand().stream()</span>
+<span class="fc" id="L333">                    .filter(c -&gt; c.getTemplate().isEnergy())</span>
+<span class="fc" id="L334">                    .collect(Collectors.toList());</span>
+<span class="fc bfc" id="L335" title="All 2 branches covered.">            if (!handEnergy.isEmpty()) {</span>
+<span class="fc" id="L336">                CardInstance energy = handEnergy.get(0);</span>
+<span class="pc bpc" id="L337" title="1 of 2 branches missed.">                if (active != null) {</span>
+<span class="fc" id="L338">                    actions.add(new GameActionRequest(&quot;ATTACH_ENERGY&quot;, botPlayerId, energy.getInstanceId(), active.getInstanceId(), null));</span>
+                }
+<span class="fc bfc" id="L340" title="All 2 branches covered.">                for (CardInstance b : botPlayer.getBench()) {</span>
+<span class="fc" id="L341">                    actions.add(new GameActionRequest(&quot;ATTACH_ENERGY&quot;, botPlayerId, energy.getInstanceId(), b.getInstanceId(), null));</span>
+<span class="fc" id="L342">                }</span>
+            }
+        }
+
+        // Action 4: Play Potion Trainer
+<span class="fc" id="L347">        List&lt;CardInstance&gt; handPotions = botPlayer.getHand().stream()</span>
+<span class="pc bpc" id="L348" title="1 of 4 branches missed.">                .filter(c -&gt; c.getTemplate().isTrainer() &amp;&amp; &quot;Potion&quot;.equalsIgnoreCase(c.getTemplate().name()))</span>
+<span class="fc" id="L349">                .collect(Collectors.toList());</span>
+<span class="fc bfc" id="L350" title="All 2 branches covered.">        if (!handPotions.isEmpty()) {</span>
+<span class="fc" id="L351">            CardInstance potion = handPotions.get(0);</span>
+<span class="pc bpc" id="L352" title="2 of 4 branches missed.">            if (active != null &amp;&amp; active.getDamageCounters() &gt; 0) {</span>
+<span class="fc" id="L353">                actions.add(new GameActionRequest(&quot;PLAY_TRAINER&quot;, botPlayerId, potion.getInstanceId(), active.getInstanceId(), null));</span>
+            }
+<span class="fc bfc" id="L355" title="All 2 branches covered.">            for (CardInstance b : botPlayer.getBench()) {</span>
+<span class="pc bpc" id="L356" title="1 of 2 branches missed.">                if (b.getDamageCounters() &gt; 0) {</span>
+<span class="nc" id="L357">                    actions.add(new GameActionRequest(&quot;PLAY_TRAINER&quot;, botPlayerId, potion.getInstanceId(), b.getInstanceId(), null));</span>
+                }
+<span class="fc" id="L359">            }</span>
+        }
+
+        // Action 5: Retreat
+<span class="pc bpc" id="L363" title="2 of 6 branches missed.">        if (active != null &amp;&amp; !botPlayer.getBench().isEmpty() &amp;&amp; !botPlayer.hasRetreatedThisTurn()) {</span>
+<span class="fc" id="L364">            List&lt;EnergyCost&gt; retreatCost = active.getTemplate().retreatCost();</span>
+<span class="pc bpc" id="L365" title="1 of 2 branches missed.">            int costVal = retreatCost != null ? retreatCost.stream().mapToInt(EnergyCost::amount).sum() : 0;</span>
+<span class="pc bpc" id="L366" title="1 of 2 branches missed.">            if (active.getAttachedEnergies().size() &gt;= costVal) {</span>
+<span class="fc bfc" id="L367" title="All 2 branches covered.">                for (CardInstance b : botPlayer.getBench()) {</span>
+<span class="fc" id="L368">                    actions.add(new GameActionRequest(&quot;RETREAT&quot;, botPlayerId, active.getInstanceId(), b.getInstanceId(), null));</span>
+<span class="fc" id="L369">                }</span>
+            }
+        }
+
+        // Action 6: End Turn (always available)
+<span class="fc" id="L374">        actions.add(new GameActionRequest(&quot;END_TURN&quot;, botPlayerId, null, null, null));</span>
+
+        // D. Evaluate Heuristic Score for each possible action
+<span class="fc" id="L377">        List&lt;ActionWithScore&gt; scoredActions = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L378" title="All 2 branches covered.">        for (GameActionRequest req : actions) {</span>
+<span class="fc" id="L379">            double simulatedScore = evaluateActionScore(req, botPlayer, opponentPlayer, prizeWeightBot, prizeWeightPlayer, hpWeightBot, hpWeightPlayer);</span>
+<span class="fc" id="L380">            scoredActions.add(new ActionWithScore(req, simulatedScore));</span>
+<span class="fc" id="L381">        }</span>
+
+        // E. Sort and select top 3 actions
+<span class="fc" id="L384">        scoredActions.sort((a, b) -&gt; Double.compare(b.score, a.score));</span>
+<span class="fc" id="L385">        List&lt;ActionWithScore&gt; topActions = scoredActions.stream()</span>
+<span class="fc" id="L386">                .limit(3)</span>
+<span class="fc" id="L387">                .collect(Collectors.toList());</span>
+
+        // F. Softmax selection over the top options
+<span class="fc" id="L390">        double temperature = 15.0; // controls randomness vs determination</span>
+<span class="fc" id="L391">        double sumExp = 0.0;</span>
+<span class="fc bfc" id="L392" title="All 2 branches covered.">        for (ActionWithScore sa : topActions) {</span>
+<span class="fc" id="L393">            sumExp += Math.exp(sa.score / temperature);</span>
+<span class="fc" id="L394">        }</span>
+
+<span class="fc" id="L396">        double r = random.nextDouble();</span>
+<span class="fc" id="L397">        double runningSum = 0.0;</span>
+<span class="fc" id="L398">        GameActionRequest chosenRequest = topActions.get(0).request; // default to best</span>
+
+<span class="pc bpc" id="L400" title="1 of 2 branches missed.">        for (ActionWithScore sa : topActions) {</span>
+<span class="fc" id="L401">            double prob = Math.exp(sa.score / temperature) / sumExp;</span>
+<span class="fc" id="L402">            runningSum += prob;</span>
+<span class="pc bpc" id="L403" title="1 of 2 branches missed.">            if (r &lt;= runningSum) {</span>
+<span class="fc" id="L404">                chosenRequest = sa.request;</span>
+<span class="fc" id="L405">                break;</span>
+            }
+<span class="nc" id="L407">        }</span>
+
+<span class="fc" id="L409">        log.info(&quot;Bot Hard selected action: {} with score evaluation&quot;, chosenRequest.actionType());</span>
+<span class="fc" id="L410">        return chosenRequest;</span>
+    }
+
+    /**
+     * Evaluates a hypothetical score for an action to simulate future states.
+     */
+    private double evaluateActionScore(GameActionRequest req, PlayerState bot, PlayerState player,
+                                       double prizeWeightBot, double prizeWeightPlayer, double hpWeightBot, double hpWeightPlayer) {
+<span class="fc" id="L418">        double score = 0.0;</span>
+
+        // Base evaluation variables
+<span class="pc bpc" id="L421" title="1 of 2 branches missed.">        int botActiveHp = bot.getActivePokemon() != null ? bot.getActivePokemon().getRemainingHP() : 0;</span>
+<span class="fc bfc" id="L422" title="All 2 branches covered.">        int playerActiveHp = player.getActivePokemon() != null ? player.getActivePokemon().getRemainingHP() : 0;</span>
+<span class="fc" id="L423">        int botBenchHp = bot.getBench().stream().mapToInt(CardInstance::getRemainingHP).sum();</span>
+<span class="fc" id="L424">        int playerBenchHp = player.getBench().stream().mapToInt(CardInstance::getRemainingHP).sum();</span>
+<span class="fc" id="L425">        int botPrizes = bot.getPrizeCards().size();</span>
+<span class="fc" id="L426">        int playerPrizes = player.getPrizeCards().size();</span>
+<span class="pc bpc" id="L427" title="1 of 2 branches missed.">        int botEnergyCount = bot.getActivePokemon() != null ? bot.getActivePokemon().getAttachedEnergies().size() : 0;</span>
+
+        // Apply action effects dynamically to simulate resulting scores
+<span class="fc" id="L430">        String type = req.actionType().toUpperCase();</span>
+<span class="pc bpc" id="L431" title="1 of 7 branches missed.">        switch (type) {</span>
+            case &quot;ATTACK&quot; -&gt; {
+<span class="fc" id="L433">                CardInstance active = bot.getActivePokemon();</span>
+<span class="pc bpc" id="L434" title="1 of 2 branches missed.">                if (active != null) {</span>
+<span class="fc" id="L435">                    Attack att = active.getTemplate().attacks().stream()</span>
+<span class="fc" id="L436">                            .filter(a -&gt; a.name().equalsIgnoreCase(req.attackName()))</span>
+<span class="fc" id="L437">                            .findFirst()</span>
+<span class="fc" id="L438">                            .orElse(null);</span>
+<span class="pc bpc" id="L439" title="1 of 2 branches missed.">                    if (att != null) {</span>
+<span class="fc" id="L440">                        int dmg = att.baseDamage();</span>
+<span class="fc" id="L441">                        playerActiveHp = Math.max(0, playerActiveHp - dmg);</span>
+<span class="pc bpc" id="L442" title="1 of 2 branches missed.">                        if (playerActiveHp == 0) {</span>
+<span class="nc" id="L443">                            botPrizes = Math.max(0, botPrizes - 1); // taking prize card</span>
+<span class="nc" id="L444">                            score += 100.0; // KO bonus!</span>
+                        }
+<span class="fc" id="L446">                        score += dmg * 1.5; // Damage dealt value</span>
+                    }
+                }
+<span class="fc" id="L449">            }</span>
+            case &quot;PLAY_POKEMON&quot; -&gt; {
+<span class="fc" id="L451">                score += 35.0; // Benched Pokemon utility</span>
+<span class="fc" id="L452">            }</span>
+            case &quot;ATTACH_ENERGY&quot; -&gt; {
+<span class="fc" id="L454">                score += 25.0; // Attached Energy utility</span>
+<span class="fc" id="L455">            }</span>
+            case &quot;PLAY_TRAINER&quot; -&gt; {
+<span class="pc bpc" id="L457" title="1 of 2 branches missed.">                if (&quot;Potion&quot;.equalsIgnoreCase(req.cardInstanceId())) {</span>
+<span class="nc" id="L458">                    score += 50.0; // Healed damage utility</span>
+                }
+            }
+            case &quot;RETREAT&quot; -&gt; {
+                // Retreating low HP active increases our survivability
+<span class="pc bpc" id="L463" title="2 of 4 branches missed.">                if (bot.getActivePokemon() != null &amp;&amp; bot.getActivePokemon().getRemainingHP() &lt; 40) {</span>
+<span class="fc" id="L464">                    score += 80.0;</span>
+                }
+            }
+            case &quot;END_TURN&quot; -&gt; {
+<span class="fc" id="L468">                score -= 10.0; // Slightly penalize passing without attacking</span>
+            }
+        }
+
+        // Apply Heuristic Scoring Function
+<span class="fc" id="L473">        score += (6 - botPrizes) * prizeWeightBot;</span>
+<span class="fc" id="L474">        score -= (6 - playerPrizes) * prizeWeightPlayer;</span>
+<span class="fc" id="L475">        score += botActiveHp * hpWeightBot;</span>
+<span class="fc" id="L476">        score -= playerActiveHp * hpWeightPlayer;</span>
+<span class="fc" id="L477">        score += botBenchHp * (hpWeightBot * 0.5);</span>
+<span class="fc" id="L478">        score -= playerBenchHp * (hpWeightPlayer * 0.5);</span>
+<span class="fc" id="L479">        score += botEnergyCount * DEFAULT_ENERGY_WEIGHT_BOT;</span>
+
+<span class="fc" id="L481">        return score;</span>
+    }
+
+    /**
+     * Learning service executing asynchronously on match end.
+     * Computes statistics from the log and updates BotMemory metrics in the DB.
+     */
+    @Async
+    public void learnFromMatch(BoardState board, String humanPlayerId) {
+        try {
+<span class="fc" id="L491">            log.info(&quot;Starting persistent learning update for human player: {}&quot;, humanPlayerId);</span>
+
+            // Compute statistics based on the game logs
+<span class="fc" id="L494">            List&lt;String&gt; logs = board.getLogs();</span>
+<span class="pc bpc" id="L495" title="1 of 4 branches missed.">            if (logs == null || logs.isEmpty()) {</span>
+<span class="fc" id="L496">                return;</span>
+            }
+
+<span class="fc" id="L499">            int totalActions = 0;</span>
+<span class="fc" id="L500">            int attackCount = 0;</span>
+<span class="fc" id="L501">            int retreatCount = 0;</span>
+<span class="fc" id="L502">            int healCount = 0;</span>
+<span class="fc" id="L503">            int energyCount = 0;</span>
+
+<span class="fc" id="L505">            String humanUsername = board.getPlayerState(humanPlayerId).getUsername();</span>
+
+<span class="fc bfc" id="L507" title="All 2 branches covered.">            for (String logLine : logs) {</span>
+<span class="pc bpc" id="L508" title="1 of 2 branches missed.">                if (logLine.contains(humanUsername)) {</span>
+<span class="fc" id="L509">                    totalActions++;</span>
+<span class="pc bpc" id="L510" title="1 of 4 branches missed.">                    if (logLine.toLowerCase().contains(&quot;ataca&quot;) || logLine.toLowerCase().contains(&quot;attack&quot;)) {</span>
+<span class="fc" id="L511">                        attackCount++;</span>
+                    }
+<span class="pc bpc" id="L513" title="1 of 4 branches missed.">                    if (logLine.toLowerCase().contains(&quot;retira&quot;) || logLine.toLowerCase().contains(&quot;retreat&quot;)) {</span>
+<span class="fc" id="L514">                        retreatCount++;</span>
+                    }
+<span class="pc bpc" id="L516" title="2 of 6 branches missed.">                    if (logLine.toLowerCase().contains(&quot;pocion&quot;) || logLine.toLowerCase().contains(&quot;potion&quot;) || logLine.toLowerCase().contains(&quot;healed&quot;)) {</span>
+<span class="fc" id="L517">                        healCount++;</span>
+                    }
+<span class="pc bpc" id="L519" title="1 of 4 branches missed.">                    if (logLine.toLowerCase().contains(&quot;une energia&quot;) || logLine.toLowerCase().contains(&quot;attached energy&quot;)) {</span>
+<span class="fc" id="L520">                        energyCount++;</span>
+                    }
+                }
+<span class="fc" id="L523">            }</span>
+
+<span class="pc bpc" id="L525" title="1 of 2 branches missed.">            if (totalActions == 0) return;</span>
+
+            // Calculate ratios normalled between 0.0 and 1.0
+<span class="fc" id="L528">            double matchAggressiveness = (double) attackCount / totalActions;</span>
+<span class="fc" id="L529">            double matchRetreatRate = (double) retreatCount / Math.max(1, totalActions);</span>
+<span class="fc" id="L530">            double matchHealingFreq = (double) healCount / Math.max(1, totalActions);</span>
+<span class="fc" id="L531">            double matchEnergyHoarding = (double) energyCount / Math.max(1, totalActions);</span>
+
+            // Exponential Moving Average Update ratio alpha = 0.25
+<span class="fc" id="L534">            updateMetric(humanPlayerId, &quot;AGGRESSIVENESS_INDEX&quot;, matchAggressiveness);</span>
+<span class="fc" id="L535">            updateMetric(humanPlayerId, &quot;RETREAT_RATE&quot;, matchRetreatRate);</span>
+<span class="fc" id="L536">            updateMetric(humanPlayerId, &quot;HEALING_FREQUENCY&quot;, matchHealingFreq);</span>
+<span class="fc" id="L537">            updateMetric(humanPlayerId, &quot;ENERGY_HOARDING_TENDENCY&quot;, matchEnergyHoarding);</span>
+
+<span class="fc" id="L539">            log.info(&quot;Learning sequence completed successfully. Bot memory updated for user ID: {}&quot;, humanPlayerId);</span>
+
+<span class="nc" id="L541">        } catch (Exception e) {</span>
+<span class="nc" id="L542">            log.error(&quot;Error occurred during async bot learning sequence&quot;, e);</span>
+<span class="fc" id="L543">        }</span>
+<span class="fc" id="L544">    }</span>
+
+    private void updateMetric(String userId, String metricName, double matchValue) {
+<span class="fc" id="L547">        BotMemory memory = botMemoryRepository.findByUserIdAndMetricName(userId, metricName)</span>
+<span class="fc" id="L548">                .orElseGet(() -&gt; new BotMemory(UUID.randomUUID().toString(), userId, metricName, 0.5));</span>
+
+<span class="fc" id="L550">        double oldVal = memory.getMetricValue();</span>
+<span class="fc" id="L551">        double alpha = 0.25;</span>
+<span class="fc" id="L552">        double newVal = ((1 - alpha) * oldVal) + (alpha * matchValue);</span>
+
+<span class="fc" id="L554">        memory.setMetricValue(Math.max(0.0, Math.min(1.0, newVal)));</span>
+<span class="fc" id="L555">        memory.setLastUpdated(java.time.LocalDateTime.now());</span>
+<span class="fc" id="L556">        botMemoryRepository.save(memory);</span>
+<span class="fc" id="L557">    }</span>
+
+    private double getMetricValue(List&lt;BotMemory&gt; memories, String metricName, double defaultValue) {
+<span class="fc" id="L560">        return memories.stream()</span>
+<span class="fc" id="L561">                .filter(m -&gt; m.getMetricName().equalsIgnoreCase(metricName))</span>
+<span class="fc" id="L562">                .map(BotMemory::getMetricValue)</span>
+<span class="fc" id="L563">                .findFirst()</span>
+<span class="fc" id="L564">                .orElse(defaultValue);</span>
+    }
+
+    private boolean canSatisfyEnergyCost(List&lt;CardInstance&gt; attached, List&lt;EnergyCost&gt; cost) {
+<span class="pc bpc" id="L568" title="2 of 4 branches missed.">        if (cost == null || cost.isEmpty()) {</span>
+<span class="nc" id="L569">            return true;</span>
+        }
+
+<span class="fc" id="L572">        Map&lt;EnergyType, Integer&gt; attachedCount = new HashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L573" title="All 2 branches covered.">        for (CardInstance energyCard : attached) {</span>
+<span class="fc" id="L574">            List&lt;EnergyType&gt; types = energyCard.getTemplate().types();</span>
+<span class="pc bpc" id="L575" title="2 of 4 branches missed.">            if (types != null &amp;&amp; !types.isEmpty()) {</span>
+<span class="fc" id="L576">                EnergyType type = types.get(0);</span>
+<span class="fc" id="L577">                attachedCount.put(type, attachedCount.getOrDefault(type, 0) + 1);</span>
+            }
+<span class="fc" id="L579">        }</span>
+
+<span class="fc" id="L581">        Map&lt;EnergyType, Integer&gt; requiredCount = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L582">        int requiredColorless = 0;</span>
+
+<span class="fc bfc" id="L584" title="All 2 branches covered.">        for (EnergyCost req : cost) {</span>
+<span class="pc bpc" id="L585" title="1 of 2 branches missed.">            if (req.type() == EnergyType.COLORLESS) {</span>
+<span class="nc" id="L586">                requiredColorless += req.amount();</span>
+            } else {
+<span class="fc" id="L588">                requiredCount.put(req.type(), requiredCount.getOrDefault(req.type(), 0) + req.amount());</span>
+            }
+<span class="fc" id="L590">        }</span>
+
+<span class="fc bfc" id="L592" title="All 2 branches covered.">        for (Map.Entry&lt;EnergyType, Integer&gt; entry : requiredCount.entrySet()) {</span>
+<span class="fc" id="L593">            EnergyType type = entry.getKey();</span>
+<span class="fc" id="L594">            int required = entry.getValue();</span>
+<span class="fc" id="L595">            int possessed = attachedCount.getOrDefault(type, 0);</span>
+<span class="fc bfc" id="L596" title="All 2 branches covered.">            if (possessed &lt; required) {</span>
+<span class="fc" id="L597">                return false;</span>
+            }
+<span class="fc" id="L599">            attachedCount.put(type, possessed - required);</span>
+<span class="fc" id="L600">        }</span>
+
+<span class="fc" id="L602">        int totalRemaining = attachedCount.values().stream().mapToInt(Integer::intValue).sum();</span>
+<span class="pc bpc" id="L603" title="1 of 2 branches missed.">        return totalRemaining &gt;= requiredColorless;</span>
+    }
+
+    private boolean satisfiesAllAttacksCost(CardInstance pokemon) {
+<span class="fc" id="L607">        List&lt;Attack&gt; attacks = pokemon.getTemplate().attacks();</span>
+<span class="pc bpc" id="L608" title="2 of 4 branches missed.">        if (attacks == null || attacks.isEmpty()) return true;</span>
+<span class="pc bpc" id="L609" title="1 of 2 branches missed.">        for (Attack a : attacks) {</span>
+<span class="pc bpc" id="L610" title="1 of 2 branches missed.">            if (!canSatisfyEnergyCost(pokemon.getAttachedEnergies(), a.cost())) {</span>
+<span class="fc" id="L611">                return false;</span>
+            }
+<span class="nc" id="L613">        }</span>
+<span class="nc" id="L614">        return true;</span>
+    }
+
+    private static class ActionWithScore {
+        final GameActionRequest request;
+        final double score;
+
+<span class="fc" id="L621">        ActionWithScore(GameActionRequest request, double score) {</span>
+<span class="fc" id="L622">            this.request = request;</span>
+<span class="fc" id="L623">            this.score = score;</span>
+<span class="fc" id="L624">        }</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

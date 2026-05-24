@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AttackCondition.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">pokemon-tcg-backend</a> &gt; <a href="index.source.html" class="el_package">com.team.pokemontcg.engine.model</a> &gt; <span class="el_source">AttackCondition.java</span></div><h1>AttackCondition.java</h1><pre class="source lang-java linenums">package com.team.pokemontcg.engine.model;
+
+import java.util.function.Predicate;
+
+/**
+ * Represents a conditional modifier to attack damage.
+ * Used to store parsed attack conditions like &quot;If defending Pokémon is Grass, +20 damage&quot;.
+ *
+ * Examples:
+ * - Grass-type opponent: description=&quot;If defending is Grass&quot;, damageBonus=20
+ * - Coin flip required: description=&quot;Flip a coin. If heads, 20 more damage&quot;, damageBonus=20, coinFlipRequired=true
+ * - Apply status effect: description=&quot;Paralyze the opponent&quot;, statusEffect=&quot;PARALYZED&quot;
+ */
+<span class="fc" id="L14">public record AttackCondition(</span>
+    String description,
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    Predicate&lt;AttackContextSnapshot&gt; test,
+    int damageBonus,
+    String statusEffect
+) {
+    
+    /**
+     * Validates that this condition can be evaluated against the provided context.
+     * @param context The attack context snapshot
+     * @return true if the condition test passes, false otherwise
+     */
+    public boolean isMet(AttackContextSnapshot context) {
+<span class="fc" id="L28">        return test.test(context);</span>
+    }
+    
+    /**
+     * Gets the damage modifier if condition is met.
+     * @param context The attack context snapshot
+     * @return damageBonus if condition is met, 0 otherwise
+     */
+    public int getAppliedDamageBonus(AttackContextSnapshot context) {
+<span class="fc bfc" id="L37" title="All 2 branches covered.">        return isMet(context) ? damageBonus : 0;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

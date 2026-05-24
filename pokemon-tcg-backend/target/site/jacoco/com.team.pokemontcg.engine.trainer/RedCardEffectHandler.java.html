@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RedCardEffectHandler.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">pokemon-tcg-backend</a> &gt; <a href="index.source.html" class="el_package">com.team.pokemontcg.engine.trainer</a> &gt; <span class="el_source">RedCardEffectHandler.java</span></div><h1>RedCardEffectHandler.java</h1><pre class="source lang-java linenums">package com.team.pokemontcg.engine.trainer;
+
+import com.team.pokemontcg.engine.model.BoardState;
+import com.team.pokemontcg.engine.model.CardInstance;
+import com.team.pokemontcg.engine.model.PlayerState;
+import org.springframework.stereotype.Component;
+
+import java.util.Collections;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Red Card Effect Handler
+ * Your opponent shuffles his or her hand into his or her deck and draws 4 cards.
+ */
+@Component
+<span class="fc" id="L17">public class RedCardEffectHandler implements TrainerEffectHandler {</span>
+
+    public static final String STRATEGY_ID = &quot;RED_CARD&quot;;
+
+    @Override
+    public String getStrategyId() {
+<span class="fc" id="L23">        return STRATEGY_ID;</span>
+    }
+
+    @Override
+    public boolean canApply(PlayerState playerState) {
+<span class="nc" id="L28">        return true;</span>
+    }
+
+    @Override
+    public PlayerState apply(BoardState boardState, PlayerState playerState, Optional&lt;String&gt; targetPokemonId) {
+<span class="nc" id="L33">        PlayerState opponent = boardState.getOpponentState(playerState.getPlayerId());</span>
+
+        // Opponent shuffles hand into deck
+<span class="nc" id="L36">        List&lt;CardInstance&gt; hand = opponent.getHand();</span>
+<span class="nc" id="L37">        List&lt;CardInstance&gt; deck = opponent.getDeck();</span>
+<span class="nc" id="L38">        deck.addAll(hand);</span>
+<span class="nc" id="L39">        hand.clear();</span>
+<span class="nc" id="L40">        Collections.shuffle(deck);</span>
+
+        // Opponent draws 4 cards
+<span class="nc" id="L43">        opponent.drawMultipleCards(4);</span>
+
+<span class="nc" id="L45">        return playerState;</span>
+    }
+
+    @Override
+    public String getEffectDescription() {
+<span class="nc" id="L50">        return &quot;Your opponent shuffles his or her hand into his or her deck and draws 4 cards.&quot;;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>
